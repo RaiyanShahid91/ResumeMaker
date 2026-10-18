@@ -28,9 +28,9 @@ android {
         applicationId "co.resumeai"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 5
-        versionName "1.4"
-testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        versionCode 8
+        versionName "1.6"
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         // Get a free key at https://aistudio.google.com/ then add GEMINI_API_KEY=your_key to local.properties
         Properties localProps = new Properties()
@@ -54,6 +54,14 @@ testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    packagingOptions {
+        resources {
+            // Post-quantum crypto parameter tables bundled with BouncyCastle (pulled in by the PDF
+            // library). The app never uses those algorithms; the tables are ~8 MB of dead weight.
+            excludes += ['org/bouncycastle/pqc/**', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.version', 'DebugProbesKt.bin', 'kotlin/**/*.kotlin_builtins', 'kotlin-tooling-metadata.json']
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -79,6 +87,7 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.4.2'
     implementation 'androidx.activity:activity:1.9.3'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'
     androidTestImplementation 'androidx.test.ext:junit:1.1.3'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.4.0'
 
@@ -127,6 +136,9 @@ implementation 'com.github.Yalantis:ucrop:2.2.6'
 
     //AdMob
     implementation 'com.google.android.gms:play-services-ads:23.5.0'
+
+    // Play In-App Updates: check the Play Store for a newer release and install it from inside the app
+    implementation 'com.google.android.play:app-update-ktx:2.1.0'
     implementation 'androidx.lifecycle:lifecycle-process:2.8.7'
 
     //Firebase - Analytics + Crashlytics
@@ -142,7 +154,7 @@ implementation 'com.github.Yalantis:ucrop:2.2.6'
 
     //Document scanner (capture/edge-detect/crop UI) + on-device OCR
     implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
-    implementation 'com.google.mlkit:text-recognition:16.0.0'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'  // 16.0.1+ ships 16 KB-page-aligned native libs (Play requirement)
 
     //PDF converter toolkit (image-to-PDF, merge, compress) — Android-compatible fork of PDFBox
     implementation 'com.tom-roush:pdfbox-android:2.0.27.0'

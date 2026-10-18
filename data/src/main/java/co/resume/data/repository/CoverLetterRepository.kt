@@ -8,5 +8,7 @@ interface CoverLetterRepository {
     fun observeCoverLetter(id: Long): Flow<CoverLetterEntity?>
     suspend fun createCoverLetter(): Long
     suspend fun updateCoverLetter(coverLetter: CoverLetterEntity)
+    /** Inserts a copy of [id] titled "… (Copy)" and returns the new id, or -1 if [id] doesn't exist. */
+    suspend fun duplicateCoverLetter(id: Long): Long
     suspend fun deleteCoverLetter(id: Long)
 }

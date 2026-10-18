@@ -57,21 +57,26 @@ fun PdfViewerScreen(
     var isLoading by remember { mutableStateOf(true) }
     var loadFailed by remember { mutableStateOf(false) }
 
+    // Pages are rendered one at a time and appended as they finish, so the first page shows
+    // immediately instead of the whole document having to render before anything appears.
     LaunchedEffect(pdfPath) {
         isLoading = true
         loadFailed = false
-        val rendered = withContext(Dispatchers.IO) {
-            try {
-                renderPdfPages(pdfPath)
-            } catch (e: Exception) {
-                null
+        pages = emptyList()
+        val ok = try {
+            withContext(Dispatchers.IO) {
+                renderPdfPages(pdfPath) { bitmap ->
+                    withContext(Dispatchers.Main) {
+                        pages = pages + bitmap
+                        isLoading = false
+                    }
+                }
             }
+            true
+        } catch (e: Exception) {
+            false
         }
-        if (rendered.isNullOrEmpty()) {
-            loadFailed = true
-        } else {
-            pages = rendered
-        }
+        if (!ok && pages.isEmpty()) loadFailed = true
         isLoading = false
     }
 
@@ -117,18 +122,19 @@ fun PdfViewerScreen(
     }
 }
 
-private fun renderPdfPages(path: String): List<Bitmap> {
+private suspend fun renderPdfPages(path: String, onPage: suspend (Bitmap) -> Unit) {
     val file = File(path)
     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
         PdfRenderer(fd).use { renderer ->
-            return (0 until renderer.pageCount).map { index ->
-                renderer.openPage(index).use { page ->
+            for (index in 0 until renderer.pageCount) {
+                val bitmap = renderer.openPage(index).use { page ->
                     val scale = 2
                     val bitmap = Bitmap.createBitmap(page.width * scale, page.height * scale, Bitmap.Config.ARGB_8888)
                     bitmap.eraseColor(android.graphics.Color.WHITE)
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bitmap
                 }
+                onPage(bitmap)
             }
         }
     }

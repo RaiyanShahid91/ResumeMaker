@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -54,6 +55,9 @@ private sealed interface CreateResumeStep {
     data object ChooseMode : CreateResumeStep
     data object ManualForm : CreateResumeStep
     data object ChooseSource : CreateResumeStep
+    data object AiForm : CreateResumeStep
+    data object AiGenerating : CreateResumeStep
+    data class AiError(val message: String, val details: String) : CreateResumeStep
     data object Importing : CreateResumeStep
     data class ImportError(val message: String) : CreateResumeStep
 }
@@ -67,6 +71,9 @@ fun CreateResumeSheet(
 ) {
     val context = LocalContext.current
     var step by remember { mutableStateOf<CreateResumeStep>(CreateResumeStep.ChooseMode) }
+    // Survives AiGenerating/AiError so a failed attempt never costs the user what they typed.
+    var aiDetails by remember { mutableStateOf("") }
+    val aiErrorMsg = stringResource(R.string.ai_resume_error)
     val unreadableMsg = stringResource(R.string.import_resume_error_unreadable)
     val genericMsg = stringResource(R.string.import_resume_error_generic)
 
@@ -80,6 +87,22 @@ fun CreateResumeSheet(
                 val readFailure = error.message?.contains("read", ignoreCase = true) == true ||
                     error.message?.contains("understand", ignoreCase = true) == true
                 step = CreateResumeStep.ImportError(if (readFailure) unreadableMsg else genericMsg)
+            }
+        }
+    }
+
+    fun startAiCreate(details: String) {
+        aiDetails = details
+        step = CreateResumeStep.AiGenerating
+        viewModel.createResumeWithAi(details) { result ->
+            result.onSuccess { id ->
+                Analytics.logEvent(Analytics.Event.RESUME_CREATED, mapOf(Analytics.Param.FEATURE to "ai_details"))
+                onCreated(id)
+            }.onFailure { error ->
+                step = CreateResumeStep.AiError(
+                    message = if (error is co.resume.ai.AiDisabledException) error.message ?: aiErrorMsg else aiErrorMsg,
+                    details = details
+                )
             }
         }
     }
@@ -100,6 +123,7 @@ fun CreateResumeSheet(
     AppBottomSheet(onDismissRequest = onDismiss) {
         when (val current = step) {
             is CreateResumeStep.ChooseMode -> ChooseModeContent(
+                onSelectAi = { step = CreateResumeStep.AiForm },
                 onSelectNew = { step = CreateResumeStep.ManualForm },
                 onSelectExisting = { step = CreateResumeStep.ChooseSource }
             )
@@ -116,6 +140,16 @@ fun CreateResumeSheet(
                 onPickGallery = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onPickFile = { fileLauncher.launch(arrayOf("application/pdf", "image/*")) }
             )
+            is CreateResumeStep.AiForm -> AiResumeFormContent(
+                initialDetails = aiDetails,
+                onBack = { step = CreateResumeStep.ChooseMode },
+                onCreate = ::startAiCreate
+            )
+            is CreateResumeStep.AiGenerating -> ImportingContent(stringResource(R.string.ai_resume_generating))
+            is CreateResumeStep.AiError -> ImportErrorContent(
+                message = current.message,
+                onRetry = { aiDetails = current.details; step = CreateResumeStep.AiForm }
+            )
             is CreateResumeStep.Importing -> ImportingContent()
             is CreateResumeStep.ImportError -> ImportErrorContent(
                 message = current.message,
@@ -126,15 +160,22 @@ fun CreateResumeSheet(
 }
 
 @Composable
-private fun ChooseModeContent(onSelectNew: () -> Unit, onSelectExisting: () -> Unit) {
+private fun ChooseModeContent(onSelectAi: () -> Unit, onSelectNew: () -> Unit, onSelectExisting: () -> Unit) {
     Column(modifier = Modifier.padding(24.dp)) {
         Text(stringResource(R.string.create_resume_choose_mode_heading), style = MaterialTheme.typography.titleLarge)
+        ModeOptionRow(
+            icon = Icons.Filled.AutoAwesome,
+            title = stringResource(R.string.create_resume_mode_ai_title),
+            description = stringResource(R.string.create_resume_mode_ai_desc),
+            onClick = onSelectAi,
+            modifier = Modifier.padding(top = 20.dp)
+        )
         ModeOptionRow(
             icon = Icons.Filled.Add,
             title = stringResource(R.string.create_resume_mode_new_title),
             description = stringResource(R.string.create_resume_mode_new_desc),
             onClick = onSelectNew,
-            modifier = Modifier.padding(top = 20.dp)
+            modifier = Modifier.padding(top = 12.dp)
         )
         ModeOptionRow(
             icon = Icons.Filled.UploadFile,
@@ -177,14 +218,14 @@ private fun ChooseSourceContent(onBack: () -> Unit, onPickGallery: () -> Unit, o
 }
 
 @Composable
-private fun ImportingContent() {
+private fun ImportingContent(message: String = stringResource(R.string.import_resume_importing_message)) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(48.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CircularProgressIndicator()
         Text(
-            stringResource(R.string.import_resume_importing_message),
+            message,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 20.dp)
         )
@@ -237,6 +278,47 @@ private fun ModeOptionRow(
         }
     }
 }
+
+/** Free-form "tell us about yourself" step: one big box, a worked example as the hint, and a
+ *  Create button that stays disabled until there's enough text for the AI to work with. */
+@Composable
+private fun AiResumeFormContent(initialDetails: String, onBack: () -> Unit, onCreate: (String) -> Unit) {
+    var details by remember { mutableStateOf(initialDetails) }
+    ImeLocaleHint()
+    Column(modifier = Modifier.padding(24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+            Text(stringResource(R.string.ai_resume_title), style = MaterialTheme.typography.titleLarge)
+        }
+        Text(
+            stringResource(R.string.ai_resume_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
+        )
+        AppTextField(
+            value = details,
+            onValueChange = { details = it.take(AI_DETAILS_MAX_CHARS) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.ai_resume_field_label)) },
+            placeholder = { Text(stringResource(R.string.ai_resume_field_example)) },
+            minLines = 7
+        )
+        Button(
+            onClick = { onCreate(details) },
+            enabled = details.trim().length >= AI_DETAILS_MIN_CHARS,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+        ) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.ai_resume_create), modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+private const val AI_DETAILS_MIN_CHARS = 40
+private const val AI_DETAILS_MAX_CHARS = 4000
 
 @Composable
 private fun CreateResumeFormContent(onCreate: (name: String, designation: String) -> Unit) {

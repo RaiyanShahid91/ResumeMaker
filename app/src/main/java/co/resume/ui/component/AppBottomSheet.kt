@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import co.resume.ui.theme.ResumeBuilderTheme
-import co.resume.ui.theme.SheetBackgroundGradient
+import co.resume.ui.theme.sheetBackgroundBrush
 
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
@@ -51,6 +51,7 @@ fun AppBottomSheet(
         sheetState = sheetState,
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = null,
         shape = SheetShape
     ) {
@@ -58,7 +59,7 @@ fun AppBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(SheetShape)
-                .background(SheetBackgroundGradient)
+                .background(sheetBackgroundBrush())
                 .navigationBarsPadding()
         ) {
             Box(

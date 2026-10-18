@@ -4,59 +4,20 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import co.resumeai.BuildConfig
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.jsoup.Jsoup
 
+/** Fallbacks for when Play's in-app update API can't be used (see UpdateViewModel). */
 object VersionCheckUtils {
 
-    // Replace with your actual package name
     private const val PACKAGE_NAME = "co.resumeai"
 
-    // Check for newer version on the Play Store
-    suspend fun isUpdateAvailable(context: Context): Boolean {
-        return try {
-            val currentVersion = BuildConfig.VERSION_NAME
-            val latestVersion = getLatestVersionFromPlayStore() ?: return false
-            // Compare version names
-            latestVersion > currentVersion
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
-    }
-
-    // Fetch the latest version from the Play Store using Jsoup
-    private suspend fun getLatestVersionFromPlayStore(): String? {
-        return withContext(Dispatchers.IO) {
-            try {
-                val url = "https://play.google.com/store/apps/details?id=$PACKAGE_NAME"
-                val document = Jsoup.connect(url).get()
-                document.select("div[itemprop=softwareVersion]")
-                    .firstOrNull()
-                    ?.ownText()
-                    ?.trim()
-            } catch (e: Exception) {
-                e.printStackTrace()
-                null
-            }
-        }
-    }
-
-    // Launch Play Store for app update
+    /** Opens FileForge's page in the Play Store app (or the web page when Play isn't installed). */
     fun openPlayStore(context: Context) {
-        val appPackageName = PACKAGE_NAME
         try {
-            val intent =
-                Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$appPackageName"))
-            context.startActivity(intent)
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$PACKAGE_NAME")))
         } catch (e: ActivityNotFoundException) {
-            val intent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://play.google.com/store/apps/details?id=$appPackageName")
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$PACKAGE_NAME"))
             )
-            context.startActivity(intent)
         }
     }
 }

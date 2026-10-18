@@ -18,11 +18,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -65,11 +67,21 @@ fun CoverLetterListTab(
 ) {
     val coverLetters by viewModel.coverLetters.collectAsStateWithLifecycle()
     val isFetching by viewModel.isLoading.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val deletedMsg = stringResource(R.string.cover_letter_deleted_toast)
+    val copiedMsg = stringResource(R.string.cover_letter_copied_toast)
     CoverLetterListTabContent(
         coverLetters = coverLetters,
         isLoading = isFetching,
         onOpenCoverLetter = onOpenCoverLetter,
-        onDeleteCoverLetter = viewModel::deleteCoverLetter
+        onDuplicateCoverLetter = { id ->
+            viewModel.duplicateCoverLetter(id)
+            android.widget.Toast.makeText(context, copiedMsg, android.widget.Toast.LENGTH_SHORT).show()
+        },
+        onDeleteCoverLetter = { id ->
+            viewModel.deleteCoverLetter(id)
+            android.widget.Toast.makeText(context, deletedMsg, android.widget.Toast.LENGTH_SHORT).show()
+        }
     )
 }
 
@@ -78,7 +90,8 @@ private fun CoverLetterListTabContent(
     coverLetters: List<CoverLetterEntity>,
     isLoading: Boolean,
     onOpenCoverLetter: (id: Long) -> Unit,
-    onDeleteCoverLetter: (id: Long) -> Unit
+    onDeleteCoverLetter: (id: Long) -> Unit,
+    onDuplicateCoverLetter: (id: Long) -> Unit = {}
 ) {
     // See ResumeListTab's identical fix: gating the shimmer's forced min-duration behind
     // `coverLetters.isNotEmpty()` too means an empty list shows its "no cover letters" text the
@@ -104,7 +117,8 @@ private fun CoverLetterListTabContent(
                             CoverLetterCard(
                                 letter = letter,
                                 onClick = { onOpenCoverLetter(letter.id) },
-                                onRequestDelete = { pendingDelete = letter }
+                                onRequestDelete = { pendingDelete = letter },
+                                onDuplicate = { onDuplicateCoverLetter(letter.id) }
                             )
                         }
                     }
@@ -128,7 +142,7 @@ private fun CoverLetterListTabContent(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun CoverLetterCard(letter: CoverLetterEntity, onClick: () -> Unit, onRequestDelete: () -> Unit) {
+private fun CoverLetterCard(letter: CoverLetterEntity, onClick: () -> Unit, onRequestDelete: () -> Unit, onDuplicate: () -> Unit = {}) {
     val haptics = LocalHapticFeedback.current
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -193,6 +207,13 @@ private fun CoverLetterCard(letter: CoverLetterEntity, onClick: () -> Unit, onRe
                         formatDate(letter.updatedAt),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onDuplicate) {
+                    Icon(
+                        Icons.Filled.ContentCopy,
+                        contentDescription = stringResource(R.string.cd_duplicate),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

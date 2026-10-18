@@ -16,6 +16,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import co.resume.analytics.Analytics
 import co.resume.ui.screen.ai.AiChatScreen
+import co.resume.ui.screen.interview.InterviewPrepScreen
+import co.resume.ui.screen.tracker.JobTrackerScreen
+import co.resume.ui.screen.jobmatch.JobMatchScreen
 import co.resume.ui.screen.dashboard.DashboardScreen
 import co.resume.ui.screen.editor.CoverLetterEditorScreen
 import co.resume.ui.screen.editor.CoverLetterTemplatePickerScreen
@@ -94,6 +97,7 @@ fun RootNavHost(
                 onOpenAbout = { navController.navigate(Screen.About.route) },
                 onOpenGuide = { navController.navigate(Screen.Guide.route) },
                 onOpenAiChat = { navController.navigate(Screen.AiChat.route) },
+                onOpenJobTracker = { navController.navigate(Screen.JobTracker.route) },
                 onScanReady = { navController.navigate(Screen.ScanResult.route) },
                 onOpenPdfViewer = { path, title ->
                     navController.navigate(Screen.PdfViewer.createRoute(path, title))
@@ -140,6 +144,9 @@ fun RootNavHost(
                 onBack = { navController.popBackStack() }
             )
         }
+        composable(Screen.JobTracker.route) {
+            JobTrackerScreen(onBack = { navController.popBackStack() })
+        }
         composable(Screen.AiChat.route) {
             AiChatScreen(onBack = { navController.popBackStack() })
         }
@@ -180,7 +187,9 @@ fun RootNavHost(
                     navController.navigate(Screen.EditorSection.createRoute(resumeId, sectionKey))
                 },
                 onOpenTemplatePicker = { navController.navigate(Screen.TemplatePicker.createRoute(resumeId)) },
-                onOpenPreview = { navController.navigate(Screen.ResumePreview.createRoute(resumeId)) }
+                onOpenPreview = { navController.navigate(Screen.ResumePreview.createRoute(resumeId)) },
+                onOpenJobMatch = { navController.navigate(Screen.JobMatch.createRoute(resumeId)) },
+                onOpenInterviewPrep = { navController.navigate(Screen.InterviewPrep.createRoute(resumeId)) }
             )
         }
         composable(
@@ -198,6 +207,26 @@ fun RootNavHost(
             arguments = listOf(navArgument("resumeId") { type = NavType.LongType })
         ) {
             TemplatePickerScreen(onBack = { navController.popBackStack() })
+        }
+        composable(
+            route = Screen.InterviewPrep.route,
+            arguments = listOf(navArgument("resumeId") { type = NavType.LongType })
+        ) {
+            InterviewPrepScreen(onBack = { navController.popBackStack() })
+        }
+        composable(
+            route = Screen.JobMatch.route,
+            arguments = listOf(navArgument("resumeId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val sourceId = backStackEntry.arguments?.getLong("resumeId") ?: return@composable
+            JobMatchScreen(
+                onBack = { navController.popBackStack() },
+                onApplied = { appliedId ->
+                    navController.popBackStack()
+                    // A tailored copy is a new resume; open it. Applying in place just returns to the editor.
+                    if (appliedId != sourceId) navController.navigate(Screen.ResumeEditor.createRoute(appliedId))
+                }
+            )
         }
         composable(
             route = Screen.ResumePreview.route,

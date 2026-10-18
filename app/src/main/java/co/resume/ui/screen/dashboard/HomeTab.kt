@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Drafts
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Transform
+import androidx.compose.material.icons.filled.WorkOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -121,6 +122,7 @@ fun HomeTab(
     onBrowseTemplates: () -> Unit,
     onBrowseCoverLetterTemplates: () -> Unit = {},
     onOpenAiChat: () -> Unit = {},
+    onOpenJobTracker: () -> Unit = {},
     onCreateCoverLetter: (coverLetterId: Long) -> Unit = {},
     viewModel: TemplateBrowseViewModel = hiltViewModel(),
     coverLetterViewModel: CoverLetterListViewModel = hiltViewModel(),
@@ -144,6 +146,7 @@ fun HomeTab(
         onBrowseTemplates = onBrowseTemplates,
         onBrowseCoverLetterTemplates = onBrowseCoverLetterTemplates,
         onOpenAiChat = onOpenAiChat,
+        onOpenJobTracker = onOpenJobTracker,
         onCreateCoverLetter = { coverLetterViewModel.createCoverLetter(onCreated = onCreateCoverLetter) },
         onCreateCoverLetterWithTemplate = { templateId ->
             coverLetterViewModel.createCoverLetter(templateId = templateId, onCreated = onCreateCoverLetter)
@@ -167,6 +170,7 @@ private fun HomeTabContent(
     onBrowseTemplates: () -> Unit,
     onBrowseCoverLetterTemplates: () -> Unit = {},
     onOpenAiChat: () -> Unit = {},
+    onOpenJobTracker: () -> Unit = {},
     onCreateCoverLetter: () -> Unit = {},
     onCreateCoverLetterWithTemplate: (templateId: Int) -> Unit = {},
     onRequestTemplatePreview: (co.resume.domain.layout.CuratedTemplateOption) -> Unit = {},
@@ -191,7 +195,8 @@ private fun HomeTabContent(
         HomeAction(Icons.Filled.Drafts,               stringResource(R.string.home_action_my_cover_letters),      stringResource(R.string.home_action_my_cover_letters_desc),      onViewCoverLetters,    listOf(primary, secondary)),
         HomeAction(Icons.Filled.DocumentScanner,      stringResource(R.string.home_action_scan_document),         stringResource(R.string.home_action_scan_document_desc),         onScanDocument,        listOf(secondary, tertiary)),
         HomeAction(Icons.Filled.Folder,               stringResource(R.string.home_action_my_scanned_documents),  stringResource(R.string.home_action_my_scanned_documents_desc),  onViewScannedDocuments, listOf(tertiary, primary)),
-        HomeAction(Icons.Filled.Transform,             stringResource(R.string.home_action_convert),               stringResource(R.string.home_action_convert_desc),               onOpenConverter,        listOf(primary, secondary))
+        HomeAction(Icons.Filled.Transform,             stringResource(R.string.home_action_convert),               stringResource(R.string.home_action_convert_desc),               onOpenConverter,        listOf(primary, secondary)),
+        HomeAction(Icons.Filled.WorkOutline,           stringResource(R.string.home_action_tracker),               stringResource(R.string.home_action_tracker_desc),               onOpenJobTracker,       listOf(tertiary, primary))
     )
 
     var aiIntroAnimating by remember { mutableStateOf(false) }
@@ -577,7 +582,7 @@ private fun QuickActionTile(action: HomeAction, isLoading: Boolean, modifier: Mo
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
         // Was 0.10f — nearly transparent, so the floating background blobs (see
-        // FloatingBlobsBackground) showed straight through the card instead of behind it.
+        // app background) showed straight through the card instead of behind it.
         containerColor = androidx.compose.ui.graphics.lerp(
             MaterialTheme.colorScheme.surface,
             action.gradient.first(),

@@ -840,4 +840,177 @@
 
 
 
+
+    <!-- Job match / tailoring -->
+    <string name="job_match_title">Tailor to a job</string>
+    <string name="job_match_intro">Paste a job description. We\'ll compare it with this resume, show missing keywords, and suggest a tailored objective.</string>
+    <string name="job_match_jd_label">Job description</string>
+    <string name="job_match_analyze">Analyze match</string>
+    <string name="job_match_analyzing">Analyzing…</string>
+    <string name="job_match_score_title">Match score</string>
+    <string name="job_match_matched">Already in your resume</string>
+    <string name="job_match_missing">Missing keywords</string>
+    <string name="job_match_missing_hint">Selected keywords will be added to your skills. Only add ones you genuinely have.</string>
+    <string name="job_match_objective">Tailored objective</string>
+    <string name="job_match_use_objective">Use this objective</string>
+    <string name="job_match_apply_copy">Apply to a new copy</string>
+    <string name="job_match_apply_here">Apply to this resume</string>
+    <string name="job_match_copy_suffix">Tailored</string>
+    <string name="job_match_error">Couldn\'t analyze the job description. Please try again.</string>
+    <string name="job_match_not_configured">AI is not available right now.</string>
+    <string name="tooltip_tailor_job">Tailor to a job</string>
+    <string name="cd_duplicate">Duplicate</string>
+
+    <!-- Appearance -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <!-- Backup & restore -->
+    <string name="settings_backup">Backup &amp; restore</string>
+    <string name="settings_backup_create">Back up my data</string>
+    <string name="settings_backup_create_hint">Save resumes, cover letters, scans and photos to one file</string>
+    <string name="settings_backup_restore">Restore from backup</string>
+    <string name="settings_backup_restore_hint">Replaces everything currently in the app</string>
+    <string name="settings_backup_working">Working…</string>
+    <string name="settings_backup_done_title">Backup saved</string>
+    <string name="settings_backup_done_message">Keep the file somewhere safe, such as Google Drive, to restore it on a new phone.</string>
+    <string name="settings_restore_ready_title">Backup ready to restore</string>
+    <string name="settings_restore_ready_message">The app needs to restart to finish. Your current data will be replaced with the backup.</string>
+    <string name="settings_restore_restart">Restart now</string>
+    <string name="settings_backup_failed_title">Something went wrong</string>
+    <string name="settings_backup_failed_message">Couldn\'t complete that. Please try again.</string>
+
+    <!-- Interview prep -->
+    <string name="interview_title">Interview prep</string>
+    <string name="interview_card_hint">Practice likely questions based on this resume</string>
+    <string name="interview_intro">Get interview questions tailored to this resume, write your answers, and receive coaching feedback.</string>
+    <string name="interview_role_label">Role you\'re interviewing for</string>
+    <string name="interview_generate">Generate questions</string>
+    <string name="interview_regenerate">Generate new questions</string>
+    <string name="interview_generating">Generating…</string>
+    <string name="interview_your_answer">Your answer</string>
+    <string name="interview_get_feedback">Get feedback</string>
+    <string name="interview_reviewing">Reviewing…</string>
+    <string name="interview_error">Couldn\'t reach the AI coach. Please try again.</string>
+
+    <!-- AI resume creation -->
+    <string name="create_resume_mode_ai_title">Create with AI</string>
+    <string name="create_resume_mode_ai_desc">Describe yourself and AI writes your resume</string>
+    <string name="ai_resume_title">Create with AI</string>
+    <string name="ai_resume_intro">Tell us about yourself in your own words. AI turns it into a polished resume you can edit.</string>
+    <string name="ai_resume_field_label">About you</string>
+    <string name="ai_resume_field_example">Name, phone, email, city. The role you want. Where you studied. Jobs you\'ve held and what you did there. Skills, projects, languages.</string>
+    <string name="ai_resume_create">Create resume</string>
+    <string name="ai_resume_generating">AI is writing your resume…</string>
+    <string name="ai_resume_error">Couldn\'t create the resume. Please check your connection and try again.</string>
+
+    <string name="resume_duplicated_toast">Resume copied</string>
+    <string name="resume_deleted_toast">Resume deleted</string>
+    <string name="cover_letter_deleted_toast">Cover letter deleted</string>
+    <string name="scan_deleted_toast">Scan deleted</string>
+    <string name="ai_chat_try_asking">Try asking</string>
+    <string name="ai_chat_suggestion_objective">Write a resume objective for me</string>
+    <string name="ai_chat_suggestion_job">Improve my job description</string>
+    <string name="ai_chat_suggestion_skills">Suggest skills for my role</string>
+    <string name="ai_chat_suggestion_project">Write a project summary</string>
+    <string name="cover_letter_copied_toast">Cover letter copied</string>
+
+    <!-- Job application tracker -->
+    <string name="tracker_title">Job tracker</string>
+    <string name="tracker_add">Add application</string>
+    <string name="tracker_edit">Edit application</string>
+    <string name="tracker_empty">No applications yet. Tap + to track your first one.</string>
+    <string name="tracker_empty_filter">Nothing here yet.</string>
+    <string name="tracker_untitled">Untitled application</string>
+    <string name="tracker_filter_all">All %1$d</string>
+    <string name="tracker_status_applied">Applied</string>
+    <string name="tracker_status_interview">Interview</string>
+    <string name="tracker_status_offer">Offer</string>
+    <string name="tracker_status_rejected">Rejected</string>
+    <string name="tracker_move_to">Move to %1$s</string>
+    <string name="tracker_more">More options</string>
+    <string name="tracker_applied_on">Applied %1$s</string>
+    <string name="tracker_sent_with">Sent with %1$s</string>
+    <string name="tracker_follow_up_on">Follow up %1$s</string>
+    <string name="tracker_company">Company</string>
+    <string name="tracker_role">Role</string>
+    <string name="tracker_resume">Resume</string>
+    <string name="tracker_cover_letter">Cover letter</string>
+    <string name="tracker_none">None</string>
+    <string name="tracker_set_follow_up">Set follow-up reminder</string>
+    <string name="tracker_clear">Clear</string>
+    <string name="tracker_notes">Notes</string>
+    <string name="tracker_save">Save</string>
+    <string name="tracker_delete_title">Delete application?</string>
+    <string name="tracker_delete_message">%1$s will be removed from your tracker.</string>
+    <string name="reminder_channel_name">Follow-up reminders</string>
+    <string name="reminder_title">Time to follow up</string>
+    <string name="reminder_text">Check in on your application: %1$s</string>
+    <string name="home_action_tracker">Job Tracker</string>
+    <string name="home_action_tracker_desc">Track applications and follow-ups.</string>
+
+    <!-- Ad gate: ask first, then ad, then the action -->
+    <string name="ad_gate_title">Watch a short ad to %1$s?</string>
+    <string name="ad_gate_body">Watch a short ad to %1$s your document. It keeps FileForge free for everyone.</string>
+    <string name="ad_gate_watch">Watch ad</string>
+    <string name="ad_gate_not_now">Not now</string>
+    <string name="ad_gate_declined">Watch the full ad to continue.</string>
+    <string name="ad_gate_action_save">save</string>
+    <string name="ad_gate_action_share">share</string>
+    <string name="ad_gate_action_download">download</string>
+
+    <!-- Layout & sections -->
+    <string name="layout_title">Layout &amp; sections</string>
+    <string name="layout_card_hint">Reorder or hide sections, fit to one page</string>
+    <string name="layout_fit_title">Fit to one page</string>
+    <string name="layout_fit_desc">Shrinks the text just enough for your resume to fit on a single page.</string>
+    <string name="layout_fit_button">Fit to one page</string>
+    <string name="layout_reset_size">Reset size</string>
+    <string name="layout_fit_already">Already fits on one page.</string>
+    <string name="layout_fit_done">Done. Text set to %1$d%% so it fits on one page.</string>
+    <string name="layout_fit_too_long">Still more than one page at the smallest readable size. Try hiding a section or trimming text.</string>
+    <string name="layout_sections_title">Sections</string>
+    <string name="layout_sections_desc">Slide a section up or down to reorder it. Turn a section off to leave it out of the exported resume.</string>
+    <string name="layout_reorder_tip">Tip: touch the handle on the left of a section and slide it up or down to reorder. Use the switch to hide a section from your resume.</string>
+
+    <!-- Onboarding (feature tour) -->
+    <string name="onboard_ai_title">Create a resume with AI</string>
+    <string name="onboard_ai_desc">Tap + and choose Create with AI. Describe yourself in your own words and AI writes a polished resume you can edit.</string>
+    <string name="onboard_ai_highlight">Just describe yourself</string>
+    <string name="onboard_tailor_title">Tailor it to any job</string>
+    <string name="onboard_tailor_desc">Paste a job description to see your match score and missing keywords, get a tailored objective, then practise likely interview questions.</string>
+    <string name="onboard_tailor_highlight">Match score + interview prep</string>
+    <string name="onboard_tracker_title">Track every application</string>
+    <string name="onboard_tracker_desc">Log where you applied, move each job from Applied to Interview to Offer, and set follow-up reminders so nothing slips.</string>
+    <string name="onboard_tracker_highlight">Job tracker + reminders</string>
+    <string name="onboard_layout_title">Make it fit your way</string>
+    <string name="onboard_layout_desc">Tap your photo to add one, slide sections up or down to reorder them, hide what you don\'t need, and fit everything on one page.</string>
+    <string name="onboard_layout_highlight">Slide to reorder</string>
+    <string name="onboard_more_title">Scan, convert &amp; back up</string>
+    <string name="onboard_more_desc">Scan paper documents, merge or compress PDFs, and back up all your data to one file. Dark mode is on by default; change it in Settings.</string>
+    <string name="onboard_more_highlight">Scanner + PDF toolkit + backup</string>
+    <string name="layout_qr_title">QR code</string>
+    <string name="layout_qr_desc">Adds a small QR code in the top corner of your resume that opens a link, such as your portfolio or LinkedIn.</string>
+    <string name="layout_qr_label">Link</string>
+    <string name="layout_qr_invalid">Enter a web address, like linkedin.com/in/yourname</string>
+    <string name="layout_qr_add">Add QR code</string>
+    <string name="layout_qr_update">Update QR code</string>
+    <string name="layout_qr_remove">Remove</string>
+    <string name="settings_color_theme">Color theme</string>
+    <!-- In-app updates -->
+    <string name="update_body_required">This version of FileForge is out of date and must be updated to keep working.</string>
+    <string name="update_later">Not now</string>
+    <string name="update_ready_title">Update ready</string>
+    <string name="update_ready_body">The new version has finished downloading. Restart FileForge to install it.</string>
+    <string name="update_restart">Restart now</string>
+    <string name="update_unavailable_title">Can\'t check from here</string>
+    <string name="update_unavailable_body">Updates are checked through Google Play, which isn\'t available for this install. You can open the Play Store page instead.</string>
+    <string name="update_open_store">Open Play Store</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_check_hint">See if a newer version is available</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You\'re on the latest version</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
 </resources>

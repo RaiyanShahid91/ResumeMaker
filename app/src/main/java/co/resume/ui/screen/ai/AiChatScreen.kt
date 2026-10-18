@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +59,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -73,7 +84,7 @@ private const val SYSTEM_PROMPT = "You are a professional resume writing assista
 
 private data class Message(val role: String, val content: String)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AiChatScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -89,7 +100,11 @@ fun AiChatScreen(onBack: () -> Unit) {
     val errorResponseMsg = stringResource(R.string.ai_chat_error_response)
     val copiedMsg = stringResource(R.string.ai_chat_copied)
 
-    LaunchedEffect(messages.size) {
+    // When the keyboard opens the message list shrinks; without this the newest messages end up
+    // scrolled out of the smaller viewport. Keep the latest message in view on open as well as
+    // whenever a new one arrives.
+    val imeVisible = WindowInsets.isImeVisible
+    LaunchedEffect(messages.size, imeVisible) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
     }
 
@@ -126,8 +141,12 @@ fun AiChatScreen(onBack: () -> Unit) {
         }
     }
 
-    val primary = MaterialTheme.colorScheme.primary
-    val tertiary = MaterialTheme.colorScheme.tertiary
+    // Amber -> blue for the assistant's identity (avatars, send button) and a solid blue for the
+    // user's bubbles: both stay mid-tone in light and dark, so the white icons/text on them keep
+    // their contrast (the theme's `primary` flips to near-white in dark mode and would wash out).
+    val primary = MaterialTheme.colorScheme.tertiary
+    val tertiary = MaterialTheme.colorScheme.secondary
+    val userBubbleGradient = listOf(MaterialTheme.colorScheme.secondary, androidx.compose.ui.graphics.Color(0xFF2E63C9))
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -214,7 +233,7 @@ fun AiChatScreen(onBack: () -> Unit) {
                                     )
                                     .then(
                                         if (isUser) {
-                                            Modifier.background(Brush.linearGradient(listOf(primary, tertiary)))
+                                            Modifier.background(Brush.linearGradient(userBubbleGradient))
                                         } else {
                                             Modifier
                                                 .background(MaterialTheme.colorScheme.surface)
@@ -272,6 +291,39 @@ fun AiChatScreen(onBack: () -> Unit) {
                     }
                 }
 
+                if (messages.size == 1 && !isThinking) {
+                    item {
+                        Column(modifier = Modifier.padding(top = 8.dp)) {
+                            Text(
+                                stringResource(R.string.ai_chat_try_asking),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    R.string.ai_chat_suggestion_objective,
+                                    R.string.ai_chat_suggestion_job,
+                                    R.string.ai_chat_suggestion_skills,
+                                    R.string.ai_chat_suggestion_project
+                                ).forEach { res ->
+                                    val text = stringResource(res)
+                                    SuggestionChip(
+                                        onClick = { inputText = text; sendMessage() },
+                                        label = { Text(text) },
+                                        icon = {
+                                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (isThinking) {
                     item {
                         Row(horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.Bottom) {
@@ -288,7 +340,7 @@ fun AiChatScreen(onBack: () -> Unit) {
                                     )
                                     .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                TypingDots()
                             }
                         }
                     }
@@ -344,6 +396,31 @@ fun AiChatScreen(onBack: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Three dots that pulse one after another — a chat-style "assistant is typing" indicator. */
+@Composable
+private fun TypingDots() {
+    val transition = rememberInfiniteTransition(label = "typing")
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { i ->
+            val alpha by transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(600, delayMillis = i * 160, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "dot$i"
+            )
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
+            )
         }
     }
 }

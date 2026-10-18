@@ -41,7 +41,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.resumeai.R
 import co.resume.ui.component.ResumeWebPreview
-import co.resume.ui.component.SupportWithAdDialog
 import co.resume.ui.theme.ResumeBuilderTheme
 import co.resume.ui.viewmodel.AdViewModel
 import co.resume.ui.viewmodel.ResumePreviewViewModel
@@ -58,11 +57,7 @@ fun ResumePreviewScreen(
     val activity = localContext as? android.app.Activity
     val shareChooserTitle = stringResource(R.string.preview_share_chooser_title)
     val estimatedPages = uiState.layout?.pages?.size ?: 1
-    val adManager = adViewModel.adManager
-    var showAdPrompt by remember { mutableStateOf(false) }
-    fun offerAdAfter() {
-        if (adManager.canOfferRewardedPrompt()) showAdPrompt = true
-    }
+    val adGate = co.resume.ui.component.rememberAdGate(adViewModel.adManager)
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -82,8 +77,9 @@ fun ResumePreviewScreen(
                 FloatingActionButton(
                     onClick = {
                         val layout = uiState.layout ?: return@FloatingActionButton
-                        viewModel.sharePdf(layout, uiState.fileTitle, shareChooserTitle, localContext)
-                        offerAdAfter()
+                        adGate.run(co.resume.ui.component.AdGateAction.SHARE) {
+                            viewModel.sharePdf(layout, uiState.fileTitle, shareChooserTitle, localContext)
+                        }
                     }
                 ) {
                     Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.preview_cd_share))
@@ -91,8 +87,9 @@ fun ResumePreviewScreen(
                 FloatingActionButton(
                     onClick = {
                         val layout = uiState.layout ?: return@FloatingActionButton
-                        viewModel.exportPdf(layout, uiState.fileTitle, localContext)
-                        offerAdAfter()
+                        adGate.run(co.resume.ui.component.AdGateAction.DOWNLOAD) {
+                            viewModel.exportPdf(layout, uiState.fileTitle, localContext)
+                        }
                     }
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.preview_cd_download))
@@ -130,19 +127,6 @@ fun ResumePreviewScreen(
         }
     }
 
-    if (showAdPrompt) {
-        SupportWithAdDialog(
-            onWatchAd = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-                activity?.let { adManager.showRewarded(it) {} }
-            },
-            onSkip = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-            }
-        )
-    }
 }
 
 /** Warns the user upfront, before they export, that their content is long enough to span multiple A4 pages. */

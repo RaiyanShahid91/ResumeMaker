@@ -38,6 +38,10 @@ class CoverLetterListViewModel @Inject constructor(
         }
     }
 
+    fun duplicateCoverLetter(id: Long) {
+        viewModelScope.launch { repository.duplicateCoverLetter(id) }
+    }
+
     fun deleteCoverLetter(id: Long) {
         viewModelScope.launch { repository.deleteCoverLetter(id) }
     }

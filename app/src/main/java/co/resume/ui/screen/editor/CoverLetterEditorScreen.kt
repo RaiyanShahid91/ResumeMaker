@@ -114,7 +114,6 @@ private fun CoverLetterEditorContent(
     val activity = context as? android.app.Activity
     val scope = rememberCoroutineScope()
     var showAiAssistant by remember { mutableStateOf(false) }
-    var showAdPrompt by remember { mutableStateOf(false) }
 
     var senderName by remember { mutableStateOf("") }
     var senderEmail by remember { mutableStateOf("") }
@@ -257,7 +256,6 @@ private fun CoverLetterEditorContent(
                             )
                         )
                         Toast.makeText(context, savedMsg, Toast.LENGTH_SHORT).show()
-                        if (adManager.canOfferRewardedPrompt()) showAdPrompt = true
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)
                 ) {
@@ -271,19 +269,6 @@ private fun CoverLetterEditorContent(
         AiAssistantPopup(coverLetterId = coverLetterId, onDismiss = { showAiAssistant = false })
     }
 
-    if (showAdPrompt) {
-        co.resume.ui.component.SupportWithAdDialog(
-            onWatchAd = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-                activity?.let { adManager.showRewarded(it) {} }
-            },
-            onSkip = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-            }
-        )
-    }
 }
 
 @Composable

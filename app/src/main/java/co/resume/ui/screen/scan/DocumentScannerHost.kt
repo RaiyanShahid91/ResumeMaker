@@ -57,7 +57,7 @@ fun DocumentScannerHost(
     fun launchScanner() {
         val currentActivity = activity ?: return
         val options = GmsDocumentScannerOptions.Builder()
-            .setGalleryImportAllowed(false)
+            .setGalleryImportAllowed(true)
             .setPageLimit(10)
             .setResultFormats(
                 GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,

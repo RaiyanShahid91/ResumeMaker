@@ -36,8 +36,9 @@ import androidx.compose.ui.unit.dp
 import co.resume.ui.theme.ResumeBuilderTheme
 import kotlinx.coroutines.delay
 
-/** Default time every shimmer skeleton stays visible for, regardless of how fast real data arrives. */
-const val ShimmerMinDurationMs = 2000L
+/** Default minimum time a shimmer skeleton stays visible — just long enough to avoid a one-frame
+ *  flash of skeleton-then-content when local data arrives almost instantly. */
+const val ShimmerMinDurationMs = 250L
 
 /**
  * Returns true for [minDurationMs] after first composed, then flips to false — use to gate a
@@ -49,9 +50,9 @@ const val ShimmerMinDurationMs = 2000L
  */
 @Composable
 fun rememberShimmerGate(minDurationMs: Long = ShimmerMinDurationMs): Boolean {
-    var withinMinDuration by remember { mutableStateOf(true) }
+    var withinMinDuration by remember { mutableStateOf(minDurationMs > 0) }
     LaunchedEffect(Unit) {
-        delay(minDurationMs)
+        if (minDurationMs > 0) delay(minDurationMs)
         withinMinDuration = false
     }
     return withinMinDuration

@@ -31,6 +31,8 @@ data class ResumeEntity(
     /** Optional per-resume text-size multiplier (FontSizeOption.scale); null means the layout's
      *  own default density (1.0x). */
     val fontSizeScale: Float? = null,
+    /** Optional URL (portfolio/LinkedIn/…) shown on the exported resume as a small QR code; blank = none. */
+    val qrLink: String = "",
     val sectionOrder: String = DEFAULT_SECTION_ORDER,
     val hiddenSections: String = "",
     /** User-defined position in "My Resumes" (drag-to-reorder) — lower sorts first. All existing

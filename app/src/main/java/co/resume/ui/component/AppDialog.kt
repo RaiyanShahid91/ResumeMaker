@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import co.resume.ui.theme.ResumeBuilderTheme
-import co.resume.ui.theme.SheetBackgroundGradient
+import co.resume.ui.theme.sheetBackgroundBrush
 
 private val DialogShape = RoundedCornerShape(28.dp)
 
@@ -46,11 +47,12 @@ fun AppDialog(
     properties: DialogProperties = DialogProperties()
 ) {
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(DialogShape)
-                .background(SheetBackgroundGradient)
+                .background(sheetBackgroundBrush())
                 .padding(24.dp)
         ) {
             if (title != null) {
@@ -72,6 +74,7 @@ fun AppDialog(
                 dismissButton?.invoke()
                 confirmButton()
             }
+        }
         }
     }
 }

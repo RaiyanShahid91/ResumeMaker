@@ -82,6 +82,34 @@ class AdManager @Inject constructor(
         lastRewardedPromptAt = System.currentTimeMillis()
     }
 
+    /** True when a rewarded ad is loaded and ready to show right now. */
+    val isRewardedReady: Boolean get() = rewarded != null
+
+    /**
+     * Shows the rewarded ad as the price of an action the user already agreed to (see
+     * `AdGate`): [onGranted] runs once the reward is earned — or immediately if there's no ad to
+     * show or it fails to show, so a missing/broken ad never blocks someone from their own
+     * document. [onDeclined] runs only when the user dismisses the ad before earning the reward.
+     */
+    fun showRewardedForAction(activity: Activity, onGranted: () -> Unit, onDeclined: () -> Unit) {
+        val ad = rewarded
+        if (ad == null) { onGranted(); return }
+        var earned = false
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                rewarded = null
+                preloadRewarded()
+                if (earned) onGranted() else onDeclined()
+            }
+            override fun onAdFailedToShowFullScreenContent(e: AdError) {
+                rewarded = null
+                preloadRewarded()
+                onGranted()
+            }
+        }
+        ad.show(activity) { earned = true }
+    }
+
     /** Shows the loaded rewarded ad if there is one; [onFinished] fires once either way (reward
      *  earned, ad dismissed without finishing, or failed to show) since watching it is always
      *  optional and never blocks whatever the user was already doing. */

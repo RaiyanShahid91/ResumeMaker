@@ -66,7 +66,6 @@ import co.resume.ui.component.AppBottomSheet
 import co.resume.ui.component.AppButton
 import co.resume.ui.component.AppCard
 import co.resume.ui.component.AppTextField
-import co.resume.ui.component.SupportWithAdDialog
 import co.resume.ui.theme.ResumeBuilderTheme
 import co.resume.ui.viewmodel.ScanUiState
 import co.resume.ui.viewmodel.ScannedPageUi
@@ -83,18 +82,11 @@ fun ScanResultScreen(
     val activity = context as? android.app.Activity
     val adManager = adViewModel.adManager
     var showSavePdfDialog by remember { mutableStateOf(false) }
-    var showAdPrompt by remember { mutableStateOf(false) }
+    val adGate = co.resume.ui.component.rememberAdGate(adManager)
 
     val savePdfSuccessMsg = stringResource(R.string.scan_pdf_saved)
     val savePdfFailedMsg = stringResource(R.string.scan_pdf_save_failed)
     val shareChooserTitle = stringResource(R.string.scan_share_chooser_title)
-
-    // Save/share run immediately — never gated behind an ad. Afterward we may offer an
-    // opt-in "watch an ad to support us" prompt (see SupportWithAdDialog), same as the resume
-    // and cover letter editors, subject to AdManager's own cooldown.
-    fun offerAdAfter() {
-        if (adManager.canOfferRewardedPrompt()) showAdPrompt = true
-    }
 
     ScanResultContent(
         uiState = uiState,
@@ -103,8 +95,9 @@ fun ScanResultScreen(
         onSavePdfClick = { showSavePdfDialog = true },
         onShareClick = {
             val pdfUri = uiState.pdfUri
-            if (pdfUri != null) shareScanPdf(context, pdfUri, shareChooserTitle)
-            offerAdAfter()
+            if (pdfUri != null) {
+                adGate.run(co.resume.ui.component.AdGateAction.SHARE) { shareScanPdf(context, pdfUri, shareChooserTitle) }
+            }
         }
     )
 
@@ -113,27 +106,15 @@ fun ScanResultScreen(
             onDismiss = { showSavePdfDialog = false },
             onConfirm = { title ->
                 showSavePdfDialog = false
-                viewModel.saveAsPdf(context, title) { success ->
-                    Toast.makeText(context, if (success) savePdfSuccessMsg else savePdfFailedMsg, Toast.LENGTH_SHORT).show()
+                adGate.run(co.resume.ui.component.AdGateAction.SAVE) {
+                    viewModel.saveAsPdf(context, title) { success ->
+                        Toast.makeText(context, if (success) savePdfSuccessMsg else savePdfFailedMsg, Toast.LENGTH_SHORT).show()
+                    }
                 }
-                offerAdAfter()
             }
         )
     }
 
-    if (showAdPrompt) {
-        SupportWithAdDialog(
-            onWatchAd = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-                activity?.let { adManager.showRewarded(it) {} }
-            },
-            onSkip = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-            }
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

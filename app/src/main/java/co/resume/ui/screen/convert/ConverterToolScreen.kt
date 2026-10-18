@@ -65,7 +65,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.resumeai.R
 import co.resume.domain.convert.PdfConverter
 import co.resume.ui.component.AppBottomSheet
-import co.resume.ui.component.SupportWithAdDialog
 import co.resume.ui.viewmodel.AdViewModel
 import co.resume.ui.viewmodel.ConverterTool
 import co.resume.ui.viewmodel.ConverterViewModel
@@ -88,8 +87,7 @@ fun ConverterToolScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var showNameSheet by remember { mutableStateOf(false) }
-    var showAdPrompt by remember { mutableStateOf(false) }
-    val adManager = adViewModel.adManager
+    val adGate = co.resume.ui.component.rememberAdGate(adViewModel.adManager)
 
     val isMultiSelect = tool == ConverterTool.IMAGE_TO_PDF || tool == ConverterTool.MERGE_PDF
 
@@ -162,8 +160,7 @@ fun ConverterToolScreen(
                     isDownloading = uiState.isDownloading,
                     downloadedMessage = uiState.downloadedMessage,
                     onDownload = {
-                        viewModel.downloadResult(context)
-                        if (adManager.canOfferRewardedPrompt()) showAdPrompt = true
+                        adGate.run(co.resume.ui.component.AdGateAction.DOWNLOAD) { viewModel.downloadResult(context) }
                     },
                     onConvertAnother = {
                         viewModel.reset()
@@ -234,19 +231,6 @@ fun ConverterToolScreen(
         )
     }
 
-    if (showAdPrompt) {
-        SupportWithAdDialog(
-            onWatchAd = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-                activity?.let { adManager.showRewarded(it) {} }
-            },
-            onSkip = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-            }
-        )
-    }
 }
 
 @Composable

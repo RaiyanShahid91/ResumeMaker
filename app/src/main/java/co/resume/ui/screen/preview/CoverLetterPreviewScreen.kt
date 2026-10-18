@@ -35,7 +35,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.resumeai.R
 import co.resume.domain.export.DocumentExporter
 import co.resume.ui.component.CoverLetterPagePreview
-import co.resume.ui.component.SupportWithAdDialog
 import co.resume.ui.theme.ResumeBuilderTheme
 import co.resume.ui.viewmodel.AdViewModel
 import co.resume.ui.viewmodel.CoverLetterPreviewViewModel
@@ -52,11 +51,7 @@ fun CoverLetterPreviewScreen(
     val context = LocalContext.current
     val activity = context as? android.app.Activity
     val shareChooserTitle = stringResource(R.string.cover_letter_share_chooser_title)
-    val adManager = adViewModel.adManager
-    var showAdPrompt by remember { mutableStateOf(false) }
-    fun offerAdAfter() {
-        if (adManager.canOfferRewardedPrompt()) showAdPrompt = true
-    }
+    val adGate = co.resume.ui.component.rememberAdGate(adViewModel.adManager)
 
     CoverLetterPreviewContent(
         html = uiState.html,
@@ -64,29 +59,18 @@ fun CoverLetterPreviewScreen(
         onWebViewReady = { webView = it },
         onShare = {
             val wv = webView ?: return@CoverLetterPreviewContent
-            DocumentExporter.sharePdf(context, wv, uiState.fileTitle, shareChooserTitle, "cover_letter")
-            offerAdAfter()
+            adGate.run(co.resume.ui.component.AdGateAction.SHARE) {
+                DocumentExporter.sharePdf(context, wv, uiState.fileTitle, shareChooserTitle, "cover_letter")
+            }
         },
         onDownload = {
             val wv = webView ?: return@CoverLetterPreviewContent
-            DocumentExporter.exportAsPdf(context, wv, uiState.fileTitle, "cover_letter")
-            offerAdAfter()
+            adGate.run(co.resume.ui.component.AdGateAction.DOWNLOAD) {
+                DocumentExporter.exportAsPdf(context, wv, uiState.fileTitle, "cover_letter")
+            }
         }
     )
 
-    if (showAdPrompt) {
-        SupportWithAdDialog(
-            onWatchAd = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-                activity?.let { adManager.showRewarded(it) {} }
-            },
-            onSkip = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-            }
-        )
-    }
 }
 
 /**

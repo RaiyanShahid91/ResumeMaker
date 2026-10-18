@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 import co.resume.ui.theme.ResumeBuilderTheme
 import kotlinx.coroutines.delay
 
-private const val StaggerStepMs = 40L
-private const val MaxStaggerDelayMs = 320L
+private const val StaggerStepMs = 20L
+private const val MaxStaggerDelayMs = 120L
 
 /**
  * Wraps [content] in a fade + slide-in entrance that staggers by [index], so lists
@@ -44,7 +44,7 @@ fun StaggeredEntrance(
     val fromLeft = index % 2 == 0
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(320)) + slideInHorizontally(tween(320)) { fullWidth ->
+        enter = fadeIn(tween(220)) + slideInHorizontally(tween(220)) { fullWidth ->
             if (fromLeft) -fullWidth else fullWidth
         },
         modifier = modifier

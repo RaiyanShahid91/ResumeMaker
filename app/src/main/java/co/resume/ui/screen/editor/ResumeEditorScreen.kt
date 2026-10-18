@@ -1,6 +1,7 @@
 package co.resume.ui.screen.editor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -68,7 +72,7 @@ import co.resume.ui.viewmodel.ResumeEditorViewModel
 
 private val hubSections = listOf(
     EditorSectionType.PERSONAL,
-    EditorSectionType.PHOTO,
+    
     EditorSectionType.OBJECTIVE,
     EditorSectionType.EDUCATION,
     EditorSectionType.WORK_EXPERIENCE,
@@ -87,6 +91,8 @@ fun ResumeEditorScreen(
     onOpenSection: (sectionKey: String) -> Unit,
     onOpenTemplatePicker: () -> Unit,
     onOpenPreview: () -> Unit,
+    onOpenJobMatch: () -> Unit = {},
+    onOpenInterviewPrep: () -> Unit = {},
     viewModel: ResumeEditorViewModel = hiltViewModel()
 ) {
     val details by viewModel.resume.collectAsStateWithLifecycle()
@@ -96,7 +102,14 @@ fun ResumeEditorScreen(
         onBack = onBack,
         onOpenSection = onOpenSection,
         onOpenTemplatePicker = onOpenTemplatePicker,
-        onOpenPreview = onOpenPreview
+        onOpenPreview = onOpenPreview,
+        onOpenJobMatch = onOpenJobMatch,
+        onOpenInterviewPrep = onOpenInterviewPrep,
+        onPhotoSaved = viewModel::setProfilePhoto,
+        onSectionLayoutChange = viewModel::updateSectionLayout,
+        onFitToOnePage = viewModel::fitToOnePage,
+        onResetTextSize = viewModel::resetTextSize,
+        onQrLinkChange = viewModel::updateQrLink
     )
 }
 
@@ -108,9 +121,24 @@ private fun ResumeEditorContent(
     onBack: () -> Unit,
     onOpenSection: (sectionKey: String) -> Unit,
     onOpenTemplatePicker: () -> Unit,
-    onOpenPreview: () -> Unit
+    onOpenPreview: () -> Unit,
+    onOpenJobMatch: () -> Unit = {},
+    onOpenInterviewPrep: () -> Unit = {},
+    onPhotoSaved: (String) -> Unit = {},
+    onSectionLayoutChange: (List<String>, Set<String>) -> Unit = { _, _ -> },
+    onFitToOnePage: suspend () -> Float? = { null },
+    onResetTextSize: () -> Unit = {},
+    onQrLinkChange: (String) -> Unit = {}
 ) {
+    var showLayoutSheet by remember { mutableStateOf(false) }
     var showAiAssistant by remember { mutableStateOf(false) }
+    // Tapping the avatar adds/changes the profile photo right here — no separate screen.
+    val openPhotoPicker = co.resume.ui.screen.editor.sections.rememberPhotoPicker(
+        title = stringResource(R.string.section_photo),
+        storageFileName = "profile_$resumeId.jpg",
+        jpegQuality = 70,
+        onImageSaved = onPhotoSaved
+    )
     Scaffold(
         containerColor = Color.Transparent,
         floatingActionButton = { AiAssistantFab(onClick = { showAiAssistant = true }) },
@@ -124,6 +152,15 @@ private fun ResumeEditorContent(
                     }
                 },
                 actions = {
+                    TooltipBox(
+                        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                        tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_tailor_job)) } },
+                        state = rememberTooltipState()
+                    ) {
+                        IconButton(onClick = onOpenJobMatch) {
+                            Icon(Icons.Filled.AutoAwesome, contentDescription = stringResource(R.string.tooltip_tailor_job))
+                        }
+                    }
                     TooltipBox(
                         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
                         tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_change_template)) } },
@@ -162,11 +199,14 @@ private fun ResumeEditorContent(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Box(modifier = Modifier.size(72.dp)) {
                             Box(
                                 modifier = Modifier
                                     .size(64.dp)
+                                    .align(Alignment.TopStart)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .clickable(onClick = openPhotoPicker),
                                 contentAlignment = Alignment.Center
                             ) {
                                 val photoPath = resumeDetails.resume.profilePhotoPath
@@ -181,6 +221,23 @@ private fun ResumeEditorContent(
                                     )
                                 }
                             }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondary)
+                                    .clickable(onClick = openPhotoPicker),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Filled.CameraAlt,
+                                    contentDescription = stringResource(R.string.editor_cd_profile_photo),
+                                    tint = androidx.compose.ui.graphics.Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                            }
                             Column(modifier = Modifier.padding(start = 16.dp)) {
                                 Text(
                                     resumeDetails.resume.name.ifBlank { stringResource(R.string.editor_untitled) },
@@ -191,6 +248,50 @@ private fun ResumeEditorContent(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                        }
+                    }
+
+                    item {
+                        AppCard(
+                            onClick = onOpenInterviewPrep,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                                Column(modifier = Modifier.padding(start = 16.dp)) {
+                                    Text(stringResource(R.string.interview_title), style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        stringResource(R.string.interview_card_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        AppCard(
+                            onClick = { showLayoutSheet = true },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Filled.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                                Column(modifier = Modifier.padding(start = 16.dp)) {
+                                    Text(stringResource(R.string.layout_title), style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        stringResource(R.string.layout_card_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -229,7 +330,7 @@ private fun ResumeEditorContent(
 
                     itemsIndexed(hubSections) { index, type ->
                         val complete = sectionCompletion[type] == true
-                        StaggeredEntrance(index = index) {
+                        StaggeredEntrance(index = 0) {
                             AppCard(
                                 onClick = { onOpenSection(type.key) },
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
@@ -255,6 +356,19 @@ private fun ResumeEditorContent(
                     }
                 }
             }
+        }
+    }
+
+    if (showLayoutSheet) {
+        details?.resume?.let { resume ->
+            LayoutSheet(
+                resume = resume,
+                onDismiss = { showLayoutSheet = false },
+                onSectionLayoutChange = onSectionLayoutChange,
+                onFitToOnePage = onFitToOnePage,
+                onResetTextSize = onResetTextSize,
+                onQrLinkChange = onQrLinkChange
+            )
         }
     }
 

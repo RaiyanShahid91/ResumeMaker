@@ -61,6 +61,25 @@ import co.resume.ui.component.LanguagePickerSheet
 import co.resume.ui.theme.ResumeBuilderTheme
 import co.resume.ui.viewmodel.SettingsViewModel
 import co.resume.utils.AppLanguage
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.resume.ui.theme.ThemeManager
+import co.resume.ui.theme.ThemeMode
+import co.resume.ui.theme.ThemePalette
+import co.resume.ui.viewmodel.BackupStatus
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.ui.graphics.luminance
 import co.resumeai.R
 
 @Composable
@@ -77,7 +96,41 @@ fun SettingsTab(
             .getOrDefault("—")
     }
 
+    val backupStatus by viewModel.backupStatus.collectAsStateWithLifecycle()
+    val backupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri -> uri?.let(viewModel::backupTo) }
+    val restoreLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::restoreFrom) }
+
+    val updateViewModel: co.resume.ui.viewmodel.UpdateViewModel = hiltViewModel()
+    val updateState by updateViewModel.state.collectAsStateWithLifecycle()
+    val updateStatus = when (updateState) {
+        is co.resume.ui.viewmodel.UpdateUiState.Checking -> stringResource(R.string.update_checking)
+        is co.resume.ui.viewmodel.UpdateUiState.UpToDate -> stringResource(R.string.update_up_to_date)
+        is co.resume.ui.viewmodel.UpdateUiState.Downloading ->
+            stringResource(R.string.update_downloading, (updateState as co.resume.ui.viewmodel.UpdateUiState.Downloading).percent)
+        is co.resume.ui.viewmodel.UpdateUiState.Available -> stringResource(R.string.update_title)
+        is co.resume.ui.viewmodel.UpdateUiState.Downloaded -> stringResource(R.string.update_ready_title)
+        else -> stringResource(R.string.update_check_hint)
+    }
+
     SettingsContent(
+        updateStatus = updateStatus,
+        onCheckUpdate = { updateViewModel.check(manual = true) },
+        themeMode = ThemeManager.mode,
+        onThemeModeSelected = viewModel::setThemeMode,
+        palette = ThemeManager.palette,
+        onPaletteSelected = viewModel::setPalette,
+        backupStatus = backupStatus,
+        onBackup = {
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+            backupLauncher.launch("ResumeBackup-$stamp.zip")
+        },
+        onRestore = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+        onDismissBackupStatus = viewModel::dismissBackupStatus,
+        onRestartForRestore = { restartApp(context) },
         currentLanguage = viewModel.currentLanguage,
         availableLanguages = viewModel.availableLanguages,
         versionName = versionName ?: "—",
@@ -96,6 +149,17 @@ fun SettingsTab(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsContent(
+    updateStatus: String = "",
+    onCheckUpdate: () -> Unit = {},
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeSelected: (ThemeMode) -> Unit = {},
+    palette: ThemePalette = ThemePalette.Default,
+    onPaletteSelected: (ThemePalette) -> Unit = {},
+    backupStatus: BackupStatus = BackupStatus.Idle,
+    onBackup: () -> Unit = {},
+    onRestore: () -> Unit = {},
+    onDismissBackupStatus: () -> Unit = {},
+    onRestartForRestore: () -> Unit = {},
     currentLanguage: AppLanguage,
     availableLanguages: List<AppLanguage>,
     versionName: String,
@@ -113,6 +177,40 @@ private fun SettingsContent(
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val tertiary = MaterialTheme.colorScheme.tertiary
+
+    when (val status = backupStatus) {
+        BackupStatus.Idle, BackupStatus.Working -> Unit
+        BackupStatus.BackupDone -> AlertDialog(
+            onDismissRequest = onDismissBackupStatus,
+            title = { Text(stringResource(R.string.settings_backup_done_title)) },
+            text = { Text(stringResource(R.string.settings_backup_done_message)) },
+            confirmButton = { TextButton(onClick = onDismissBackupStatus) { Text(stringResource(R.string.btn_ok)) } }
+        )
+        BackupStatus.RestoreStaged -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.settings_restore_ready_title)) },
+            text = { Text(stringResource(R.string.settings_restore_ready_message)) },
+            confirmButton = { TextButton(onClick = onRestartForRestore) { Text(stringResource(R.string.settings_restore_restart)) } }
+        )
+        is BackupStatus.Failed -> AlertDialog(
+            onDismissRequest = onDismissBackupStatus,
+            title = { Text(stringResource(R.string.settings_backup_failed_title)) },
+            text = { Text(status.message ?: stringResource(R.string.settings_backup_failed_message)) },
+            confirmButton = { TextButton(onClick = onDismissBackupStatus) { Text(stringResource(R.string.btn_ok)) } }
+        )
+    }
+    if (backupStatus == BackupStatus.Working) {
+        AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.settings_backup_working), modifier = Modifier.padding(start = 16.dp))
+                }
+            }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.weight(1f), color = Color.Transparent) {
@@ -135,6 +233,36 @@ private fun SettingsContent(
                     }
                 }
 
+                // ── Appearance section ───────────────────────────────────────────
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_appearance)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                ThemeMode.SYSTEM to R.string.settings_theme_system,
+                                ThemeMode.LIGHT to R.string.settings_theme_light,
+                                ThemeMode.DARK to R.string.settings_theme_dark
+                            ).forEach { (mode, label) ->
+                                FilterChip(
+                                    selected = themeMode == mode,
+                                    onClick = { onThemeModeSelected(mode) },
+                                    label = { Text(stringResource(label)) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // ── Color theme section ──────────────────────────────────────────
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_color_theme)) {
+                        ThemePickerCard(selected = palette, onSelected = onPaletteSelected)
+                    }
+                }
+
                 // ── Language section ─────────────────────────────────────────────
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_language)) {
@@ -149,9 +277,37 @@ private fun SettingsContent(
                     }
                 }
 
+                // ── Backup section ───────────────────────────────────────────────
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_backup)) {
+                        SettingsRow(
+                            icon = Icons.Filled.CloudUpload,
+                            iconGradient = listOf(secondary, primary),
+                            title = stringResource(R.string.settings_backup_create),
+                            subtitle = stringResource(R.string.settings_backup_create_hint),
+                            onClick = onBackup
+                        )
+                        SettingsRow(
+                            icon = Icons.Filled.Restore,
+                            iconGradient = listOf(secondary, primary),
+                            title = stringResource(R.string.settings_backup_restore),
+                            subtitle = stringResource(R.string.settings_backup_restore_hint),
+                            onClick = onRestore,
+                            showDivider = false
+                        )
+                    }
+                }
+
                 // ── Help section ─────────────────────────────────────────────────
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_help)) {
+                        SettingsRow(
+                            icon = Icons.Filled.SystemUpdate,
+                            iconGradient = listOf(secondary, primary),
+                            title = stringResource(R.string.update_check_title),
+                            subtitle = updateStatus,
+                            onClick = onCheckUpdate
+                        )
                         SettingsRow(
                             icon = Icons.Filled.MenuBook,
                             iconGradient = listOf(secondary, primary),
@@ -284,7 +440,9 @@ private fun SettingsRow(
                     .background(Brush.linearGradient(iconGradient)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                // Gradient colors flip light/dark with the theme, so pick ink or white by luminance.
+                val iconTint = if (iconGradient.first().luminance() > 0.5f) Color(0xFF16171B) else Color.White
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
             }
             Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
@@ -381,6 +539,15 @@ private fun AiInfoRow(label: String, value: String) {
             modifier = Modifier.weight(1f)
         )
     }
+}
+
+/** Relaunches the app in a fresh process so a staged backup restore can be applied before the database opens. */
+private fun restartApp(context: android.content.Context) {
+    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        ?: return
+    context.startActivity(intent)
+    Runtime.getRuntime().exit(0)
 }
 
 private fun rateApp(context: android.content.Context) {

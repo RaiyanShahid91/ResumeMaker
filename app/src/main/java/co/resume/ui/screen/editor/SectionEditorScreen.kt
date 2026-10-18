@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import co.resume.ai.AiClient
 import co.resume.ai.ResumeAiService
-import co.resume.ui.component.SupportWithAdDialog
 import co.resume.ui.screen.editor.sections.DeclarationSection
 import co.resume.ui.screen.editor.sections.EducationSection
 import co.resume.ui.screen.editor.sections.ImageCaptureSection
@@ -51,27 +50,12 @@ fun SectionEditorScreen(
     val resumeId = viewModel.resumeId
     val adManager = adViewModel.adManager
     val activity = LocalContext.current as? Activity
-    // The resume editor has ~10 independent per-section save points (one per section below) —
-    // this one flag, gated by AdManager's own cooldown, is what keeps the "watch an ad to
-    // support us" prompt from showing after every single section a user saves in one sitting.
-    var showAdPrompt by remember { mutableStateOf(false) }
-    // PERSONAL/PHOTO/OBJECTIVE/DECLARATION's own Save buttons call onSave(...) then onBack()
-    // synchronously in one click (see e.g. ObjectiveSection.kt) — if we let that real onBack
-    // through immediately, it navigates this whole screen away a frame after the dialog opens,
-    // which is exactly the "dialog flashes for a second then the screen goes back on its own"
-    // bug. guardedOnBack swallows navigation while the dialog is up; afterSave's `hasPendingBack`
-    // remembers to actually run it once the user resolves the dialog (either button), so nothing
-    // is silently lost, it's just deferred until there's no dialog left to tear down mid-render.
-    var pendingBack by remember { mutableStateOf(false) }
-    fun afterSave(hasPendingBack: Boolean = false) {
-        if (adManager.canOfferRewardedPrompt()) {
-            showAdPrompt = true
-            pendingBack = hasPendingBack
-        }
-    }
-    fun guardedOnBack() {
-        if (!showAdPrompt) onBack()
-    }
+    // Field edits save immediately and are never ad-gated — only exporting (save/share/download
+    // of the finished document) is, see AdGate. These stay as no-op hooks so the many per-section
+    // call sites below don't change.
+    @Suppress("UNUSED_PARAMETER")
+    fun afterSave(hasPendingBack: Boolean = false) = Unit
+    fun guardedOnBack() = onBack()
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -148,31 +132,5 @@ fun SectionEditorScreen(
                 }
             }
         }
-    }
-
-    if (showAdPrompt) {
-        SupportWithAdDialog(
-            onWatchAd = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-                val proceedBack = pendingBack
-                pendingBack = false
-                // Navigate back once the ad activity itself closes, not immediately after
-                // launching it — doing it immediately would pop this screen while the full-screen
-                // ad is still showing on top of it, which is harmless visually (the ad covers
-                // everything either way) but leaves the wrong screen underneath the instant it
-                // closes if `onFinished` never fires for some reason.
-                if (activity != null) {
-                    adManager.showRewarded(activity) { if (proceedBack) onBack() }
-                } else if (proceedBack) {
-                    onBack()
-                }
-            },
-            onSkip = {
-                showAdPrompt = false
-                adManager.markRewardedPromptShown()
-                if (pendingBack) { pendingBack = false; onBack() }
-            }
-        )
     }
 }

@@ -24,6 +24,9 @@ private const val TIMELINE_INDENT_MM = 5f
 private const val ICON_DOT_MM = 1.6f
 private const val COLUMN_GAP_MM = 6f
 private const val HEADER_RECT_PADDING_MM = 6f
+private const val QR_SIZE_MM = 15f
+private const val QR_TOP_MM = 4f
+private const val QR_EDGE_GAP_MM = 6f
 
 /**
  * Builds the canonical ResumeLayout IR from resume data + a layout + a theme. The single place
@@ -110,6 +113,15 @@ class LayoutEngine @Inject constructor(private val textMeasurer: TextMeasurer) {
                 }
                 blocks += headerBlocks
                 blocks += sidebarTopBlocks
+                // Optional QR code for the user's link, tucked into the top margin of page 1 so
+                // it never displaces content (the top margin is 20mm; the code is 15mm + 5mm gap).
+                QrImage.render(resume.resume.qrLink)?.let { path ->
+                    blocks += PositionedBlock.Image(
+                        boundsMm = RectMm(pageSize.widthMm - QR_EDGE_GAP_MM - QR_SIZE_MM, QR_TOP_MM, QR_SIZE_MM, QR_SIZE_MM),
+                        bitmapPath = path,
+                        entryId = "qr",
+                    )
+                }
             }
             mainPages.getOrNull(i)?.let { blocks += it }
             sidebarPages.getOrNull(i)?.let { blocks += it }

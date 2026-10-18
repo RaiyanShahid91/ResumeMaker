@@ -1,5 +1,6 @@
 package co.resume.ui.component
 
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,9 @@ fun <T> DragReorderColumn(
     items: List<T>,
     onMove: (from: Int, to: Int) -> Unit,
     modifier: Modifier = Modifier,
+    // true (default): press-and-hold the handle first, as in the editor lists. false: the handle
+    // starts dragging the instant it's touched and moved — a plain slide up/down.
+    longPressToDrag: Boolean = true,
     itemContent: @Composable (index: Int, item: T, dragHandleModifier: Modifier) -> Unit
 ) {
     val itemHeights = remember { mutableStateOf(IntArray(items.size)) }
@@ -52,48 +56,69 @@ fun <T> DragReorderColumn(
             Box(
                 modifier = Modifier
                     .zIndex(if (isDragging) 1f else 0f)
-                    .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
+                    .graphicsLayer {
+                        translationY = if (isDragging) dragOffset else 0f
+                        // Lift the row being dragged so it's obvious which one is moving.
+                        val lift = if (isDragging) 1.03f else 1f
+                        scaleX = lift
+                        scaleY = lift
+                        shadowElevation = if (isDragging) 24f else 0f
+                    }
                     .onGloballyPositioned { coords ->
                         val heights = itemHeights.value
                         if (index < heights.size) heights[index] = coords.size.height
                     }
             ) {
-                val dragHandleModifier = Modifier.pointerInput(items.size) {
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = {
-                            draggingIndex = index
-                            dragOffset = 0f
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
-                        onDragEnd = {
-                            draggingIndex = -1
-                            dragOffset = 0f
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
-                        onDragCancel = {
-                            draggingIndex = -1
-                            dragOffset = 0f
-                        },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            dragOffset += dragAmount.y
-                            val current = draggingIndex
-                            if (current < 0) return@detectDragGesturesAfterLongPress
-                            val heights = itemHeights.value
-                            val currentHeight = heights.getOrNull(current)?.takeIf { it > 0 } ?: return@detectDragGesturesAfterLongPress
-                            if (dragOffset > currentHeight / 2f && current < items.size - 1) {
-                                onMove(current, current + 1)
-                                draggingIndex = current + 1
-                                dragOffset -= currentHeight.toFloat()
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            } else if (dragOffset < -currentHeight / 2f && current > 0) {
-                                onMove(current, current - 1)
-                                draggingIndex = current - 1
-                                dragOffset += currentHeight.toFloat()
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-                        }
-                    )
+                val onStart = {
+                    draggingIndex = index
+                    dragOffset = 0f
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+                val onEnd = {
+                    draggingIndex = -1
+                    dragOffset = 0f
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+                val onCancel = {
+                    draggingIndex = -1
+                    dragOffset = 0f
+                }
+                val onDragBy: (Float) -> Unit = onDragBy@{ dy ->
+                    dragOffset += dy
+                    val current = draggingIndex
+                    if (current < 0) return@onDragBy
+                    val heights = itemHeights.value
+                    val currentHeight = heights.getOrNull(current)?.takeIf { it > 0 } ?: return@onDragBy
+                    if (dragOffset > currentHeight / 2f && current < items.size - 1) {
+                        onMove(current, current + 1)
+                        draggingIndex = current + 1
+                        dragOffset -= currentHeight.toFloat()
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    } else if (dragOffset < -currentHeight / 2f && current > 0) {
+                        onMove(current, current - 1)
+                        draggingIndex = current - 1
+                        dragOffset += currentHeight.toFloat()
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                }
+                val dragHandleModifier = if (longPressToDrag) {
+                    Modifier.pointerInput(items.size) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { onStart() },
+                            onDragEnd = { onEnd() },
+                            onDragCancel = { onCancel() },
+                            onDrag = { change, dragAmount -> change.consume(); onDragBy(dragAmount.y) }
+                        )
+                    }
+                } else {
+                    Modifier.pointerInput(items.size) {
+                        detectDragGestures(
+                            onDragStart = { onStart() },
+                            onDragEnd = { onEnd() },
+                            onDragCancel = { onCancel() },
+                            onDrag = { change, dragAmount -> change.consume(); onDragBy(dragAmount.y) }
+                        )
+                    }
                 }
                 itemContent(index, item, dragHandleModifier)
             }

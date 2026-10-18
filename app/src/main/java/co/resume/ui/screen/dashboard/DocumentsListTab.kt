@@ -79,6 +79,7 @@ fun DocumentsListTab(
     val isLoading = documentsFetching || (documents.isNotEmpty() && rememberShimmerGate())
     var pendingDelete by remember { mutableStateOf<ScannedDocumentEntity?>(null) }
     val context = LocalContext.current
+    val scanDeletedMsg = stringResource(R.string.scan_deleted_toast)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.weight(1f), color = Color.Transparent) {
@@ -151,6 +152,7 @@ fun DocumentsListTab(
             onDismiss = { pendingDelete = null },
             onConfirm = {
                 viewModel.deleteDocument(document.id)
+                android.widget.Toast.makeText(context, scanDeletedMsg, android.widget.Toast.LENGTH_SHORT).show()
                 Analytics.logEvent(Analytics.Event.DOCUMENT_DELETED)
                 pendingDelete = null
             }

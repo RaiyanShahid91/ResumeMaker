@@ -4,6 +4,8 @@ import co.resume.data.repository.AiChatRepository
 import co.resume.data.repository.AiChatRepositoryImpl
 import co.resume.data.repository.CoverLetterRepository
 import co.resume.data.repository.CoverLetterRepositoryImpl
+import co.resume.data.repository.JobApplicationRepository
+import co.resume.data.repository.JobApplicationRepositoryImpl
 import co.resume.data.repository.ResumeRepository
 import co.resume.data.repository.ResumeRepositoryImpl
 import dagger.Binds
@@ -27,4 +29,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAiChatRepository(impl: AiChatRepositoryImpl): AiChatRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindJobApplicationRepository(impl: JobApplicationRepositoryImpl): JobApplicationRepository
 }

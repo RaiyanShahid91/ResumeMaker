@@ -41,15 +41,20 @@ import co.resume.ui.theme.ResumeBuilderTheme
 import com.yalantis.ucrop.UCrop
 import java.io.File
 
+/**
+ * Camera/gallery -> square crop -> compress-and-store flow for a profile-style photo, usable from
+ * anywhere (e.g. tapping the avatar in the resume editor) without a dedicated screen. Returns the
+ * function that starts it; the picker dialog and activity-result launchers are hosted by this
+ * call, so invoke it once from the composable that owns the trigger. [onImageSaved] gets the
+ * stored file's path.
+ */
 @Composable
-fun ImageCaptureSection(
+fun rememberPhotoPicker(
     title: String,
-    currentPath: String?,
     storageFileName: String,
     jpegQuality: Int,
-    onImageSaved: (path: String) -> Unit,
-    onBack: () -> Unit
-) {
+    onImageSaved: (path: String) -> Unit
+): () -> Unit {
     val context = LocalContext.current
     val saveErrorMsg = stringResource(R.string.img_msg_save_error)
     val cameraDeniedMsg = stringResource(R.string.img_msg_camera_denied)
@@ -61,12 +66,8 @@ fun ImageCaptureSection(
             val resultUri = UCrop.getOutput(result.data!!)
             if (resultUri != null) {
                 val savedPath = ImageStorage.recompressAndSave(context, resultUri, storageFileName, jpegQuality)
-                if (savedPath != null) {
-                    onImageSaved(savedPath)
-                    onBack()
-                } else {
-                    Toast.makeText(context, saveErrorMsg, Toast.LENGTH_SHORT).show()
-                }
+                if (savedPath != null) onImageSaved(savedPath)
+                else Toast.makeText(context, saveErrorMsg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -98,6 +99,42 @@ fun ImageCaptureSection(
         }
     }
 
+    if (showPickerDialog) {
+        AppDialog(
+            onDismissRequest = { showPickerDialog = false },
+            title = { Text(stringResource(R.string.img_dialog_title)) },
+            text = { Text(stringResource(R.string.img_dialog_text, title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showPickerDialog = false
+                    cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                }) { Text(stringResource(R.string.img_btn_camera)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showPickerDialog = false
+                    galleryLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }) { Text(stringResource(R.string.img_btn_gallery)) }
+            }
+        )
+    }
+
+    return { showPickerDialog = true }
+}
+
+@Composable
+fun ImageCaptureSection(
+    title: String,
+    currentPath: String?,
+    storageFileName: String,
+    jpegQuality: Int,
+    onImageSaved: (path: String) -> Unit,
+    onBack: () -> Unit
+) {
+    val openPicker = rememberPhotoPicker(title, storageFileName, jpegQuality) { path ->
+        onImageSaved(path)
+        onBack()
+    }
     Column(modifier = Modifier.fillMaxSize().padding(PaddingValues(20.dp))) {
         Box(
             modifier = Modifier
@@ -123,31 +160,11 @@ fun ImageCaptureSection(
         }
 
         Button(
-            onClick = { showPickerDialog = true },
+            onClick = openPicker,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
         ) {
             Text(stringResource(R.string.img_btn_add_change, title))
         }
-    }
-
-    if (showPickerDialog) {
-        AppDialog(
-            onDismissRequest = { showPickerDialog = false },
-            title = { Text(stringResource(R.string.img_dialog_title)) },
-            text = { Text(stringResource(R.string.img_dialog_text, title)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showPickerDialog = false
-                    cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
-                }) { Text(stringResource(R.string.img_btn_camera)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showPickerDialog = false
-                    galleryLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }) { Text(stringResource(R.string.img_btn_gallery)) }
-            }
-        )
     }
 }
 

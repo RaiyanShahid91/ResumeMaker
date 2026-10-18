@@ -69,6 +69,7 @@ fun DashboardScreen(
     onOpenAbout: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenAiChat: () -> Unit = {},
+    onOpenJobTracker: () -> Unit = {},
     onScanReady: () -> Unit = {},
     onOpenPdfViewer: (path: String, title: String) -> Unit = { _, _ -> },
     onOpenConverterTool: (co.resume.ui.viewmodel.ConverterTool) -> Unit = {}
@@ -79,21 +80,18 @@ fun DashboardScreen(
     var showCreateSheet by remember { mutableIntStateOf(0) }
     var showConverterSheet by remember { mutableStateOf(false) }
     var homeFabExpanded by remember { mutableStateOf(false) }
-    var showUpdateSheet by remember { mutableStateOf(false) }
+    // Back from Documents/Settings returns to Home first; Back on Home falls through to the
+    // system default and closes the app. Only active off-Home, so Home's own back behaviour
+    // (collapsing the FAB menu, etc.) is untouched.
+    androidx.activity.compose.BackHandler(enabled = selectedTab != DashboardTab.Home.ordinal) {
+        selectedTab = DashboardTab.Home.ordinal
+    }
     val coverLetterViewModel: CoverLetterListViewModel = hiltViewModel()
     // Injecting this is the trigger — see AiBootstrapViewModel's doc. Starts the Groq key
     // Remote Config fetch and the per-user AI-disabled listener as soon as the home screen loads.
     hiltViewModel<co.resume.ui.viewmodel.AiBootstrapViewModel>()
-    val updateCheckContext = androidx.compose.ui.platform.LocalContext.current
-
-    // Checked once when the dashboard first loads (not on every recomposition) — a stale-version
-    // nag on every screen visit would get old fast; once per session is enough to get someone to
-    // update without being naggy about it.
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (co.resume.utils.VersionCheckUtils.isUpdateAvailable(updateCheckContext)) {
-            showUpdateSheet = true
-        }
-    }
+    // In-app updates: the launch-time check runs once per process (see UpdateHost / UpdateViewModel).
+    UpdateHost()
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -168,6 +166,7 @@ fun DashboardScreen(
                         onBrowseTemplates = { homeFabExpanded = false; onBrowseTemplates() },
                         onBrowseCoverLetterTemplates = { homeFabExpanded = false; onBrowseCoverLetterTemplates() },
                         onOpenAiChat = { homeFabExpanded = false; onOpenAiChat() },
+                        onOpenJobTracker = { homeFabExpanded = false; onOpenJobTracker() },
                         onCreateCoverLetter = { id -> homeFabExpanded = false; onOpenCoverLetterEditor(id) }
                     )
                     DashboardTab.Documents -> DocumentsHubTab(
@@ -255,9 +254,6 @@ fun DashboardScreen(
 
     DocumentScannerHost(viewModel = scannerViewModel, onScanReady = onScanReady)
 
-    if (showUpdateSheet) {
-        UpdateAppSheet(onDismiss = { showUpdateSheet = false })
-    }
 
     if (showCreateSheet > 0) {
         CreateResumeSheet(

@@ -8,16 +8,24 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import co.resume.ads.AdManager
 import co.resume.analytics.Analytics
 import co.resume.data.migration.TinyDbImporter
 import co.resume.navigation.RootNavHost
 import co.resume.navigation.Screen
-import co.resume.ui.component.FloatingBlobsBackground
-import co.resume.ui.theme.AppBackgroundGradient
+import co.resume.ui.theme.AppBackground
 import co.resume.ui.theme.ResumeBuilderTheme
+import co.resume.ui.theme.ThemeManager
+import co.resume.ui.theme.appBackgroundEdgeColors
+import co.resume.ui.theme.isAppInDarkTheme
 import co.resume.utils.Constants
 import co.resume.utils.LanguageManager
 import co.resume.utils.SharedPref
@@ -44,6 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        ThemeManager.load(this)
         lifecycleScope.launch { tinyDbImporter.importIfNeeded() }
         adManager.preload()
 
@@ -52,11 +61,25 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ResumeBuilderTheme {
-                // Single continuous gradient + slowly floating blobs painted once behind the
-                // whole nav host, so they never scroll, reset, or tile per-screen — every screen
-                // sits on top of the same, continuously-animating background.
-                Box(modifier = Modifier.fillMaxSize().background(AppBackgroundGradient)) {
-                    FloatingBlobsBackground()
+                val dark = isAppInDarkTheme()
+                // Paint the system bars with the page's own gradient ends so the status bar blends
+                // into the background (top color) and the nav bar into its bottom, in both themes.
+                val (barTop, barBottom) = appBackgroundEdgeColors()
+                SideEffect {
+                    window.statusBarColor = barTop.toArgb()
+                    window.navigationBarColor = barBottom.toArgb()
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
+                // Single static themed background painted once behind the whole nav host.
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) {
+                    AppBackground()
                     RootNavHost(
                         startDestination = startDestination,
                         onLanguageSelected = { code -> applyLanguageAndRestart(code) },

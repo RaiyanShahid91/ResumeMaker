@@ -18,11 +18,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -74,11 +76,21 @@ fun ResumeListTab(
 ) {
     val resumes by viewModel.resumes.collectAsStateWithLifecycle()
     val resumesFetching by viewModel.isLoading.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val duplicatedMsg = stringResource(R.string.resume_duplicated_toast)
+    val deletedMsg = stringResource(R.string.resume_deleted_toast)
     ResumeListTabContent(
         resumes = resumes,
         resumesLoading = resumesFetching,
         onOpenResume = onOpenResume,
-        onDeleteResume = viewModel::deleteResume,
+        onDeleteResume = { id ->
+            viewModel.deleteResume(id)
+            android.widget.Toast.makeText(context, deletedMsg, android.widget.Toast.LENGTH_SHORT).show()
+        },
+        onDuplicateResume = { id ->
+            viewModel.duplicateResume(id)
+            android.widget.Toast.makeText(context, duplicatedMsg, android.widget.Toast.LENGTH_SHORT).show()
+        },
         onReorderResumes = viewModel::reorderResumes
     )
 }
@@ -89,6 +101,7 @@ private fun ResumeListTabContent(
     resumesLoading: Boolean,
     onOpenResume: (resumeId: Long) -> Unit,
     onDeleteResume: (resumeId: Long) -> Unit,
+    onDuplicateResume: (resumeId: Long) -> Unit = {},
     onReorderResumes: (orderedIds: List<Long>) -> Unit = {}
 ) {
     // The shimmer's forced minimum-visible-duration (rememberShimmerGate) exists to avoid a
@@ -139,6 +152,7 @@ private fun ResumeListTabContent(
                                 dragOffsetY = if (id == draggingId) dragOffsetY else 0f,
                                 onClick = { onOpenResume(id) },
                                 onRequestDelete = { pendingDelete = details.resume },
+                                onDuplicate = { onDuplicateResume(id) },
                                 onMeasuredHeight = { heightPx -> itemHeights[id] = heightPx },
                                 onDragStart = {
                                     draggingId = id
@@ -202,6 +216,7 @@ private fun ResumeCard(
     details: ResumeWithDetails,
     onClick: () -> Unit,
     onRequestDelete: () -> Unit,
+    onDuplicate: () -> Unit = {},
     isDragging: Boolean = false,
     dragOffsetY: Float = 0f,
     onMeasuredHeight: (Int) -> Unit = {},
@@ -311,6 +326,13 @@ private fun ResumeCard(
                             modifier = Modifier.padding(start = 8.dp)
                         )
                     }
+                }
+                IconButton(onClick = onDuplicate) {
+                    Icon(
+                        Icons.Filled.ContentCopy,
+                        contentDescription = stringResource(R.string.cd_duplicate),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

@@ -141,4 +141,109 @@ object ResumeAiService {
         """.trimIndent()
         AiClient.generateJson(prompt)
     }
+
+    /**
+     * Compares a resume (as plain text) against a pasted job description and returns JSON for
+     * [co.resume.domain.jobmatch.JobMatchParser]. Told explicitly to only list keywords that
+     * genuinely appear in the job description, and to write the objective from facts already in
+     * the resume — an over-eager model would otherwise invent experience the user doesn't have.
+     */
+    suspend fun analyzeJobMatch(resumeText: String, jobDescription: String): String = track("job_match") {
+        val prompt = """
+            Compare the resume to the job description and return ONLY a single JSON object
+            (no markdown, no explanation) with exactly this shape:
+            {
+              "matchScore": integer 0-100 (how well the resume fits the job),
+              "matchedKeywords": [string] (important skills/keywords from the job description that the resume already covers),
+              "missingKeywords": [string] (important skills/keywords from the job description that the resume lacks, max 12),
+              "tailoredObjective": string (a 2-3 sentence resume objective tailored to this job)
+            }
+            Rules:
+            - Keywords must be short (1-3 words) and must actually appear in the job description.
+            - tailoredObjective must only use facts present in the resume; never invent experience, employers or numbers.
+
+            Resume:
+            $resumeText
+
+            Job description:
+            $jobDescription
+        """.trimIndent()
+        AiClient.generateJson(prompt, maxTokens = 1200)
+    }
+
+    /** Returns JSON `{"questions":[string]}` — interview questions grounded in the resume and target role. */
+    suspend fun generateInterviewQuestions(resumeText: String, role: String): String = track("interview_questions") {
+        val target = role.ifBlank { "the candidate's field" }
+        val prompt = """
+            You are an interviewer preparing a candidate for a $target interview.
+            Based on the resume below, return ONLY a JSON object (no markdown) of the form
+            {"questions": [string]} with exactly 8 questions: 2 about their background, 3 about specific
+            experience/projects/skills on the resume, 2 behavioural (STAR style), and 1 about the role.
+            Each question must be one sentence.
+
+            Resume:
+            $resumeText
+        """.trimIndent()
+        AiClient.generateJson(prompt, maxTokens = 900)
+    }
+
+    /** Short plain-text coaching on a practice answer. */
+    suspend fun evaluateInterviewAnswer(question: String, answer: String, resumeText: String): String =
+        track("interview_feedback") {
+            val prompt = """
+                You are a supportive interview coach. Give feedback on the candidate's answer.
+                Format exactly:
+                Strengths: <one sentence>
+                Improve: <one or two sentences, specific>
+                Stronger answer: <a rewritten 2-4 sentence answer using only facts from the resume or the candidate's answer>
+                Never invent experience that isn't in the resume or the answer.
+
+                Question: $question
+                Candidate's answer: $answer
+
+                Resume:
+                $resumeText
+            """.trimIndent()
+            AiClient.generate(prompt)
+        }
+
+    /**
+     * Turns a free-form self-description into a complete, polished resume as the JSON shape
+     * `ResumeImportParser` expects. Unlike [extractResumeData] (faithful extraction), this one is
+     * allowed to *write* — a professional summary and action-verb bullets — but only from facts
+     * the user actually gave. Employers, titles, dates, schools and numbers are never invented;
+     * anything not provided is left empty so the editor shows it as an unfilled section.
+     */
+    suspend fun generateResumeFromDetails(details: String): String = track("resume_from_details") {
+        val prompt = """
+            You are an expert resume writer. From the candidate's notes below, write a complete,
+            polished resume and return ONLY a single JSON object (no markdown, no explanation, no
+            code fences) with exactly this shape:
+            {
+              "name": string, "email": string, "phone": string, "address": string, "objective": string,
+              "workExperience": [{"jobTitle": string, "company": string, "durationFrom": string, "durationTo": string, "description": string}],
+              "education": [{"course": string, "university": string, "grade": string, "durationFrom": string, "durationTo": string}],
+              "skills": [string],
+              "projects": [{"projectName": string, "description": string, "durationFrom": string, "durationTo": string, "projectLink": string}],
+              "achievements": [string],
+              "languages": [string]
+            }
+            Writing rules:
+            - "objective": a 2-3 sentence professional summary tailored to the candidate's target role.
+            - Work experience and project "description": 1-4 bullet lines, each line starting with "- " and a strong
+              action verb, separated by "\n". Each bullet must restate something the candidate actually said, in
+              sharper wording. Do NOT pad with generic filler (teamwork, "collaborated with cross-functional teams",
+              "ensured quality") or tasks that were not mentioned; fewer bullets is better than invented ones.
+            - Use ONLY facts present in the notes. NEVER invent employers, job titles, schools, dates, links,
+              contact details, or numbers/metrics. If something is missing, use "" or [].
+            - "skills": the skills the candidate mentioned plus, at most, a few obviously implied by their
+              described work; keep each skill to 1-3 words.
+            - Dates: short human-readable strings as given (e.g. "Jan 2020", "Present").
+            - Write in the same language as the notes.
+
+            Candidate notes:
+            $details
+        """.trimIndent()
+        AiClient.generateJson(prompt, maxTokens = 3500)
+    }
 }

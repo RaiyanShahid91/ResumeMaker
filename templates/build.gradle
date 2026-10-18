@@ -42,6 +42,9 @@ dependencies {
 
     // real selectable-text PDF export (Android-compatible fork of PDFBox)
     implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+
+    // QR code for the optional "link" on a resume (generates the module matrix; we paint it ourselves)
+    implementation 'com.google.zxing:core:3.5.3'
 }
 
 java {

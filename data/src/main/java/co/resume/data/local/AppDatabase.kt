@@ -10,6 +10,7 @@ import co.resume.data.local.dao.CoverLetterDao
 import co.resume.data.local.dao.EducationDao
 import co.resume.data.local.dao.HobbyDao
 import co.resume.data.local.dao.InterestDao
+import co.resume.data.local.dao.JobApplicationDao
 import co.resume.data.local.dao.LanguageDao
 import co.resume.data.local.dao.ProjectDao
 import co.resume.data.local.dao.ResumeDao
@@ -22,6 +23,7 @@ import co.resume.data.local.entity.CoverLetterEntity
 import co.resume.data.local.entity.EducationEntity
 import co.resume.data.local.entity.HobbyEntity
 import co.resume.data.local.entity.InterestEntity
+import co.resume.data.local.entity.JobApplicationEntity
 import co.resume.data.local.entity.LanguageEntity
 import co.resume.data.local.entity.ProjectEntity
 import co.resume.data.local.entity.ResumeEntity
@@ -42,9 +44,10 @@ import co.resume.data.local.entity.WorkExperienceEntity
         HobbyEntity::class,
         ScannedDocumentEntity::class,
         CoverLetterEntity::class,
-        AiChatMessageEntity::class
+        AiChatMessageEntity::class,
+        JobApplicationEntity::class
     ],
-    version = 9,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -60,6 +63,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun hobbyDao(): HobbyDao
     abstract fun scannedDocumentDao(): ScannedDocumentDao
     abstract fun aiChatDao(): AiChatDao
+    abstract fun jobApplicationDao(): JobApplicationDao
 
     companion object {
         const val DATABASE_NAME = "resume_maker.db"
@@ -244,6 +248,39 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `resumes` ADD COLUMN `fontFamilyId` TEXT")
                 db.execSQL("ALTER TABLE `resumes` ADD COLUMN `fontSizeScale` REAL")
+            }
+        }
+
+        /** Adds resumes.qrLink for the optional QR code on an exported resume — see ResumeEntity.qrLink. */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `resumes` ADD COLUMN `qrLink` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** Adds job_applications for the job-application tracker — see JobApplicationEntity. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `job_applications` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `company` TEXT NOT NULL,
+                        `role` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `resumeId` INTEGER,
+                        `coverLetterId` INTEGER,
+                        `notes` TEXT NOT NULL,
+                        `appliedAt` INTEGER NOT NULL,
+                        `followUpAt` INTEGER,
+                        `updatedAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`resumeId`) REFERENCES `resumes`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                        FOREIGN KEY(`coverLetterId`) REFERENCES `cover_letters`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_job_applications_resumeId` ON `job_applications` (`resumeId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_job_applications_coverLetterId` ON `job_applications` (`coverLetterId`)")
             }
         }
     }

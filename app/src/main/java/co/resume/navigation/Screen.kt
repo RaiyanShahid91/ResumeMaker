@@ -16,6 +16,12 @@ sealed class Screen(val route: String) {
     data object ResumePreview : Screen("resume_editor/{resumeId}/preview") {
         fun createRoute(resumeId: Long) = "resume_editor/$resumeId/preview"
     }
+    data object JobMatch : Screen("resume_editor/{resumeId}/job_match") {
+        fun createRoute(resumeId: Long) = "resume_editor/$resumeId/job_match"
+    }
+    data object InterviewPrep : Screen("resume_editor/{resumeId}/interview") {
+        fun createRoute(resumeId: Long) = "resume_editor/$resumeId/interview"
+    }
     data object CoverLetterEditor : Screen("cover_letter_editor/{coverLetterId}") {
         fun createRoute(coverLetterId: Long) = "cover_letter_editor/$coverLetterId"
     }
@@ -25,6 +31,7 @@ sealed class Screen(val route: String) {
     data object CoverLetterPreview : Screen("cover_letter_editor/{coverLetterId}/preview") {
         fun createRoute(coverLetterId: Long) = "cover_letter_editor/$coverLetterId/preview"
     }
+    data object JobTracker : Screen("job_tracker")
     data object Privacy : Screen("privacy")
     data object About : Screen("about")
     data object Guide : Screen("guide")

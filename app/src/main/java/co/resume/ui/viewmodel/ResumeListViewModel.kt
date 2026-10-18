@@ -80,16 +80,33 @@ class ResumeListViewModel @Inject constructor(
         }
     }
 
-    private suspend fun persistExtracted(extracted: ExtractedResumeData): Long {
+    /**
+     * Creates a resume straight from the user's free-form [details] — the AI writes the summary
+     * and bullets (see `ResumeAiService.generateResumeFromDetails`) and the result is saved the
+     * same way an imported resume is.
+     */
+    fun createResumeWithAi(details: String, onResult: (Result<Long>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                check(AiClient.isConfigured) { "AI is not configured" }
+                val extracted = ResumeImportParser.parse(ResumeAiService.generateResumeFromDetails(details.trim()))
+                    ?: error("Couldn't understand the AI's response")
+                persistExtracted(extracted, fallbackName = "My Resume")
+            }
+            onResult(result)
+        }
+    }
+
+    private suspend fun persistExtracted(extracted: ExtractedResumeData, fallbackName: String = "Imported Resume"): Long {
         val designation = extracted.workExperience.firstOrNull()?.jobTitle.orEmpty()
         val id = repository.createResume(
-            name = extracted.name.ifBlank { "Imported Resume" },
+            name = extracted.name.ifBlank { fallbackName },
             designation = designation
         )
         repository.updateResume(
             ResumeEntity(
                 id = id,
-                name = extracted.name.ifBlank { "Imported Resume" },
+                name = extracted.name.ifBlank { fallbackName },
                 designation = designation,
                 email = extracted.email,
                 phone = extracted.phone,

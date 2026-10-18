@@ -9,6 +9,7 @@ import co.resume.data.local.dao.CoverLetterDao
 import co.resume.data.local.dao.EducationDao
 import co.resume.data.local.dao.HobbyDao
 import co.resume.data.local.dao.InterestDao
+import co.resume.data.local.dao.JobApplicationDao
 import co.resume.data.local.dao.LanguageDao
 import co.resume.data.local.dao.ProjectDao
 import co.resume.data.local.dao.ResumeDao
@@ -33,7 +34,7 @@ object DatabaseModule {
             .addMigrations(
                 AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4,
                 AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
-                AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9
+                AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11
             )
             .build()
 
@@ -72,4 +73,7 @@ object DatabaseModule {
 
     @Provides
     fun provideAiChatDao(db: AppDatabase): AiChatDao = db.aiChatDao()
+
+    @Provides
+    fun provideJobApplicationDao(db: AppDatabase): JobApplicationDao = db.jobApplicationDao()
 }
