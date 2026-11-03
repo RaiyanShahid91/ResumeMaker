@@ -28,7 +28,7 @@ android {
         applicationId "co.resumeai"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 8
+        versionCode 9
         versionName "1.6"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 

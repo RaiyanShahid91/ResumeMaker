@@ -14,6 +14,16 @@
 -keep class dagger.hilt.** { *; }
 -keep @dagger.hilt.android.HiltAndroidApp class * { *; }
 
+# Hilt 2.51 builds a map keyed by each @HiltViewModel's class-name string (LazyClassKeyProvider).
+# R8 was renaming/merging ViewModel classes so two keys collapsed to the same obfuscated name,
+# crashing ImmutableMap.Builder ("Multiple entries with same key: H3.e=true and H3.e=true") the
+# first time any screen created a ViewModel. Keep their names so every key stays unique.
+-keepnames @dagger.hilt.android.lifecycle.HiltViewModel class * extends androidx.lifecycle.ViewModel
+-keep class **_HiltModules* { *; }
+-keep class dagger.hilt.android.internal.lifecycle.HiltViewModelMap* { *; }
+-keepclassmembers class dagger.hilt.android.internal.lifecycle.**LazyClassKeyProvider* { *; }
+-keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
+
 # OkHttp
 -dontwarn okhttp3.**
 -dontwarn okio.**
