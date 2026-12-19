@@ -16,6 +16,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import co.resume.ai.AiClient
+import co.resume.ai.ResumeTranslator
+import co.resume.ui.viewmodel.TranslateState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -24,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -40,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.resumeai.R
+import co.resume.ui.component.AppDialog
 import co.resume.ui.component.ResumeWebPreview
 import co.resume.ui.theme.ResumeBuilderTheme
 import co.resume.ui.viewmodel.AdViewModel
@@ -49,6 +59,7 @@ import co.resume.ui.viewmodel.ResumePreviewViewModel
 @Composable
 fun ResumePreviewScreen(
     onBack: () -> Unit,
+    onOpenResume: (Long) -> Unit = {},
     viewModel: ResumePreviewViewModel = hiltViewModel(),
     adViewModel: AdViewModel = hiltViewModel()
 ) {
@@ -59,6 +70,86 @@ fun ResumePreviewScreen(
     val estimatedPages = uiState.layout?.pages?.size ?: 1
     val adGate = co.resume.ui.component.rememberAdGate(adViewModel.adManager)
 
+    val translation by viewModel.translation.collectAsStateWithLifecycle()
+    var chooseLanguage by remember { mutableStateOf(false) }
+    val translateFailed = stringResource(R.string.translate_failed)
+    val translateSaved = stringResource(R.string.translate_saved)
+
+    if (chooseLanguage) {
+        AppDialog(
+            onDismissRequest = { chooseLanguage = false },
+            title = { Text(stringResource(R.string.translate_title)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    ResumeTranslator.languages
+                        .filter { it.first != uiState.details?.resume?.language }
+                        .forEach { (code, _) ->
+                            TextButton(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    chooseLanguage = false
+                                    val details = uiState.details ?: return@TextButton
+                                    viewModel.translate(details, code, translateFailed)
+                                }
+                            ) { Text(co.resume.utils.LanguageManager.getLanguage(code).nativeName) }
+                        }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { chooseLanguage = false }) { Text(stringResource(R.string.translate_cancel)) }
+            }
+        )
+    }
+
+    when (val state = translation) {
+        TranslateState.Working -> AppDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.translate_working)) },
+            text = { CircularProgressIndicator() },
+            confirmButton = {
+                TextButton(onClick = viewModel::cancelTranslation) { Text(stringResource(R.string.translate_cancel)) }
+            }
+        )
+        is TranslateState.Failed -> AppDialog(
+            onDismissRequest = viewModel::cancelTranslation,
+            title = { Text(stringResource(R.string.translate_title)) },
+            text = { Text(state.message) },
+            confirmButton = { TextButton(onClick = viewModel::cancelTranslation) { Text(stringResource(R.string.btn_ok)) } }
+        )
+        is TranslateState.Done -> LaunchedEffect(state) {
+            viewModel.cancelTranslation()
+            android.widget.Toast.makeText(localContext, translateSaved, android.widget.Toast.LENGTH_LONG).show()
+            onOpenResume(state.resumeId)
+        }
+        TranslateState.Idle -> Unit
+    }
+
+    var chooseFormat by remember { mutableStateOf(false) }
+
+    if (chooseFormat) {
+        fun download(export: () -> Unit) {
+            chooseFormat = false
+            adGate.run(co.resume.ui.component.AdGateAction.DOWNLOAD, export)
+        }
+        AppDialog(
+            onDismissRequest = { chooseFormat = false },
+            title = { Text(stringResource(R.string.preview_export_title)) },
+            text = { Text(stringResource(R.string.preview_export_subtitle)) },
+            dismissButton = {
+                TextButton(onClick = {
+                    val details = uiState.details ?: return@TextButton
+                    download { viewModel.exportDocx(details, uiState.fileTitle, localContext) }
+                }) { Text(stringResource(R.string.preview_word_title)) }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val layout = uiState.layout ?: return@TextButton
+                    download { viewModel.exportPdf(layout, uiState.fileTitle, localContext) }
+                }) { Text(stringResource(R.string.preview_pdf_title)) }
+            }
+        )
+    }
+
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
@@ -68,6 +159,13 @@ fun ResumePreviewScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                    }
+                },
+                actions = {
+                    if (AiClient.isConfigured && uiState.details != null) {
+                        IconButton(onClick = { chooseLanguage = true }) {
+                            Icon(Icons.Filled.Translate, contentDescription = stringResource(R.string.translate_title))
+                        }
                     }
                 }
             )
@@ -86,10 +184,7 @@ fun ResumePreviewScreen(
                 }
                 FloatingActionButton(
                     onClick = {
-                        val layout = uiState.layout ?: return@FloatingActionButton
-                        adGate.run(co.resume.ui.component.AdGateAction.DOWNLOAD) {
-                            viewModel.exportPdf(layout, uiState.fileTitle, localContext)
-                        }
+                        if (uiState.details != null) chooseFormat = true
                     }
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.preview_cd_download))

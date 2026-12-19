@@ -233,7 +233,11 @@ fun RootNavHost(
             arguments = listOf(navArgument("resumeId") { type = NavType.LongType })
         ) {
             ResumePreviewScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenResume = { id ->
+                    navController.popBackStack()
+                    navController.navigate(Screen.ResumeEditor.createRoute(id))
+                }
             )
         }
         composable(

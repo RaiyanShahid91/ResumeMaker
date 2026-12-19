@@ -41,10 +41,12 @@ object SectionContentBuilder {
         else -> null
     }
 
+    private fun headings(r: ResumeWithDetails) = SectionHeadings.of(r.resume.language)
+
     private fun objectiveSection(r: ResumeWithDetails): ResumeSection? {
         if (r.resume.objective.isBlank()) return null
         return ResumeSection(
-            SectionType.OBJECTIVE, "Summary",
+            SectionType.OBJECTIVE, headings(r).summary,
             listOf(SectionEntry(id = "objective", body = RichTextRenderer.parse(r.resume.objective))),
         )
     }
@@ -57,10 +59,10 @@ object SectionContentBuilder {
                 titleLine = it.course,
                 subtitleLine = it.university,
                 dateLine = dateRange(it.durationFrom, it.durationTo),
-                body = if (it.grade.isNotBlank()) RichTextRenderer.parse("Grade: ${it.grade}") else emptyList(),
+                body = if (it.grade.isNotBlank()) RichTextRenderer.parse("${headings(r).grade}: ${it.grade}") else emptyList(),
             )
         }
-        return ResumeSection(SectionType.EDUCATION, "Education", entries)
+        return ResumeSection(SectionType.EDUCATION, headings(r).education, entries)
     }
 
     private fun workExperienceSection(r: ResumeWithDetails): ResumeSection? {
@@ -74,7 +76,7 @@ object SectionContentBuilder {
                 body = RichTextRenderer.parse(it.description),
             )
         }
-        return ResumeSection(SectionType.WORK_EXPERIENCE, "Work Experience", entries)
+        return ResumeSection(SectionType.WORK_EXPERIENCE, headings(r).work, entries)
     }
 
     private fun projectsSection(r: ResumeWithDetails): ResumeSection? {
@@ -88,38 +90,38 @@ object SectionContentBuilder {
                 body = RichTextRenderer.parse(it.description),
             )
         }
-        return ResumeSection(SectionType.PROJECTS, "Projects", entries)
+        return ResumeSection(SectionType.PROJECTS, headings(r).projects, entries)
     }
 
     private fun skillsSection(r: ResumeWithDetails): ResumeSection? {
         if (r.skills.isEmpty()) return null
         val line = r.skills.sortedBy { it.orderIndex }.joinToString(" • ") { it.skillName }
-        return ResumeSection(SectionType.SKILLS, "Skills", listOf(SectionEntry(id = "skills", body = RichTextRenderer.parse(line))))
+        return ResumeSection(SectionType.SKILLS, headings(r).skills, listOf(SectionEntry(id = "skills", body = RichTextRenderer.parse(line))))
     }
 
     private fun achievementsSection(r: ResumeWithDetails): ResumeSection? {
         if (r.achievements.isEmpty()) return null
         val entries = r.achievements.sortedBy { it.orderIndex }
             .map { SectionEntry(id = "achievement:${it.id}", body = RichTextRenderer.parse("- ${it.achievementName}")) }
-        return ResumeSection(SectionType.ACHIEVEMENTS, "Achievements", entries)
+        return ResumeSection(SectionType.ACHIEVEMENTS, headings(r).achievements, entries)
     }
 
     private fun languagesSection(r: ResumeWithDetails): ResumeSection? {
         if (r.languages.isEmpty()) return null
         val line = r.languages.sortedBy { it.orderIndex }.joinToString(" • ") { it.languageName }
-        return ResumeSection(SectionType.LANGUAGES, "Languages", listOf(SectionEntry(id = "languages", body = RichTextRenderer.parse(line))))
+        return ResumeSection(SectionType.LANGUAGES, headings(r).languages, listOf(SectionEntry(id = "languages", body = RichTextRenderer.parse(line))))
     }
 
     private fun interestsSection(r: ResumeWithDetails): ResumeSection? {
         if (r.interests.isEmpty()) return null
         val line = r.interests.sortedBy { it.orderIndex }.joinToString(" • ") { it.interestName }
-        return ResumeSection(SectionType.INTERESTS, "Interests", listOf(SectionEntry(id = "interests", body = RichTextRenderer.parse(line))))
+        return ResumeSection(SectionType.INTERESTS, headings(r).interests, listOf(SectionEntry(id = "interests", body = RichTextRenderer.parse(line))))
     }
 
     private fun hobbiesSection(r: ResumeWithDetails): ResumeSection? {
         if (r.hobbies.isEmpty()) return null
         val line = r.hobbies.sortedBy { it.orderIndex }.joinToString(" • ") { it.hobbyName }
-        return ResumeSection(SectionType.HOBBIES, "Hobbies", listOf(SectionEntry(id = "hobbies", body = RichTextRenderer.parse(line))))
+        return ResumeSection(SectionType.HOBBIES, headings(r).hobbies, listOf(SectionEntry(id = "hobbies", body = RichTextRenderer.parse(line))))
     }
 
     private fun declarationSection(r: ResumeWithDetails): ResumeSection? {
@@ -130,7 +132,7 @@ object SectionContentBuilder {
         ).joinToString(" • ")
         val body = RichTextRenderer.parse(r.resume.declaration) +
             (if (signature.isNotBlank()) RichTextRenderer.parse(signature) else emptyList())
-        return ResumeSection(SectionType.DECLARATION, "Declaration", listOf(SectionEntry(id = "declaration", body = body)))
+        return ResumeSection(SectionType.DECLARATION, headings(r).declaration, listOf(SectionEntry(id = "declaration", body = body)))
     }
 
     private fun dateRange(from: String, to: String): String? {

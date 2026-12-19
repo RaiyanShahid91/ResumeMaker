@@ -95,7 +95,7 @@ fun ObjectiveSection(
                             if (result.isNotBlank()) objective = result
                         } catch (e: Exception) {
                             android.util.Log.e("AI", "generateObjective failed", e)
-                            Toast.makeText(context, context.getString(R.string.obj_ai_error, e.message?.take(120)), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, co.resume.ai.aiErrorMessage(e, context.getString(R.string.obj_ai_error, e.message?.take(120))), Toast.LENGTH_LONG).show()
                         } finally {
                             isGenerating = false
                         }

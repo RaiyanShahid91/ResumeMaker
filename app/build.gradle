@@ -28,8 +28,8 @@ android {
         applicationId "co.resumeai"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 9
-        versionName "1.6"
+        versionCode 10
+        versionName "1.7"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         // Get a free key at https://aistudio.google.com/ then add GEMINI_API_KEY=your_key to local.properties
@@ -139,6 +139,7 @@ implementation 'com.github.Yalantis:ucrop:2.2.6'
 
     // Play In-App Updates: check the Play Store for a newer release and install it from inside the app
     implementation 'com.google.android.play:app-update-ktx:2.1.0'
+    implementation 'com.google.android.play:review-ktx:2.0.2'
     implementation 'androidx.lifecycle:lifecycle-process:2.8.7'
 
     //Firebase - Analytics + Crashlytics

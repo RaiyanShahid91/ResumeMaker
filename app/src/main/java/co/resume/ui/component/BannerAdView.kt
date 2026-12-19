@@ -4,11 +4,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import co.resume.ads.AdConstants
+
+/** Height of [AdSize.BANNER]. Floating buttons on screens with a banner stay this far up, clear of it. */
+val BannerHeight = 50.dp
 
 @Composable
 fun BannerAdView(

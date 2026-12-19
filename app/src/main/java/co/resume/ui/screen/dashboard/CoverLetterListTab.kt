@@ -1,5 +1,7 @@
 package co.resume.ui.screen.dashboard
 
+import co.resume.ui.component.NativeAdCard
+import co.resume.ui.component.rememberNativeAd
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -99,6 +101,8 @@ private fun CoverLetterListTabContent(
     val showSkeleton = isLoading || (coverLetters.isNotEmpty() && rememberShimmerGate())
     var pendingDelete by remember { mutableStateOf<CoverLetterEntity?>(null) }
 
+    val nativeAd = rememberNativeAd()
+
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
             if (showSkeleton) {
@@ -111,7 +115,8 @@ private fun CoverLetterListTabContent(
                     text = stringResource(R.string.no_cover_letters_hint)
                 )
             } else {
-                LazyColumn(contentPadding = PaddingValues(20.dp)) {
+                // The extra bottom space lets the ad scroll clear of the floating button.
+                LazyColumn(contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 96.dp)) {
                     itemsIndexed(coverLetters, key = { _, letter -> letter.id }) { index, letter ->
                         StaggeredEntrance(index = index) {
                             CoverLetterCard(
@@ -122,6 +127,7 @@ private fun CoverLetterListTabContent(
                             )
                         }
                     }
+                    nativeAd?.let { ad -> item(key = "native_ad") { NativeAdCard(ad) } }
                 }
             }
         }

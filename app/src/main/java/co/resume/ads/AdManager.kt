@@ -13,12 +13,18 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.delay
 
 /** Minimum time between rewarded "support the app" prompts, regardless of which save action
  *  triggered it — the resume editor alone has ~10 independent save points (one per section), so
  *  without a shared cooldown here a user filling in their resume would get offered an ad after
  *  every single field they save, which is exactly the "frustrated by ads" outcome to avoid. */
 private const val REWARDED_PROMPT_COOLDOWN_MS = 5 * 60 * 1000L
+
+/** How long the app must be in use after one full-screen ad closes before the next interstitial. */
+private const val INTERSTITIAL_INTERVAL_MS = 3 * 60 * 1000L
+private const val INTERSTITIAL_RETRY_MS = 30 * 1000L
+private const val TICK_MS = 1000L
 
 /** Ad-supported app: every user sees interstitials/banners/rewarded ads, there is no premium
  *  tier to opt out of. */
@@ -29,19 +35,51 @@ class AdManager @Inject constructor(
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
     private var lastRewardedPromptAt = 0L
+    private var interstitialLoading = false
+    private var fullScreenAdShowing = false
+    private var usedSinceLastAdMs = 0L
 
     fun preload() {
-        if (interstitial != null) return
+        preloadInterstitial()
+        preloadRewarded()
+    }
+
+    private fun preloadInterstitial() {
+        if (interstitial != null || interstitialLoading) return
+        interstitialLoading = true
         InterstitialAd.load(
             context,
             AdConstants.INTERSTITIAL,
             AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
-                override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
-                override fun onAdFailedToLoad(e: LoadAdError) { interstitial = null }
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    interstitial = ad
+                    interstitialLoading = false
+                }
+                override fun onAdFailedToLoad(e: LoadAdError) { interstitialLoading = false }
             }
         )
-        preloadRewarded()
+    }
+
+    /**
+     * Shows an interstitial each time [INTERSTITIAL_INTERVAL_MS] of use has passed. Run it only
+     * while the activity is resumed: cancelling it pauses the count, so time in the background
+     * doesn't add up to an ad the moment the user comes back.
+     */
+    suspend fun runInterstitialTimer(activity: Activity) {
+        while (true) {
+            delay(TICK_MS)
+            if (fullScreenAdShowing) continue
+            usedSinceLastAdMs += TICK_MS
+            if (usedSinceLastAdMs < INTERSTITIAL_INTERVAL_MS) continue
+            if (interstitial != null) showInterstitial(activity) {}
+            else if (usedSinceLastAdMs % INTERSTITIAL_RETRY_MS == 0L) preloadInterstitial()
+        }
+    }
+
+    private fun onFullScreenAdClosed() {
+        fullScreenAdShowing = false
+        usedSinceLastAdMs = 0L
     }
 
     fun showInterstitial(activity: Activity, onComplete: () -> Unit) {
@@ -50,11 +88,18 @@ class AdManager @Inject constructor(
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 interstitial = null
+                onFullScreenAdClosed()
                 preload()
                 onComplete()
             }
-            override fun onAdFailedToShowFullScreenContent(e: AdError) { onComplete() }
+            override fun onAdFailedToShowFullScreenContent(e: AdError) {
+                interstitial = null
+                fullScreenAdShowing = false
+                preload()
+                onComplete()
+            }
         }
+        fullScreenAdShowing = true
         ad.show(activity)
     }
 
@@ -98,15 +143,18 @@ class AdManager @Inject constructor(
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 rewarded = null
+                onFullScreenAdClosed()
                 preloadRewarded()
                 if (earned) onGranted() else onDeclined()
             }
             override fun onAdFailedToShowFullScreenContent(e: AdError) {
                 rewarded = null
+                fullScreenAdShowing = false
                 preloadRewarded()
                 onGranted()
             }
         }
+        fullScreenAdShowing = true
         ad.show(activity) { earned = true }
     }
 
@@ -119,11 +167,16 @@ class AdManager @Inject constructor(
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 rewarded = null
+                onFullScreenAdClosed()
                 preloadRewarded()
                 onFinished()
             }
-            override fun onAdFailedToShowFullScreenContent(e: AdError) { onFinished() }
+            override fun onAdFailedToShowFullScreenContent(e: AdError) {
+                fullScreenAdShowing = false
+                onFinished()
+            }
         }
+        fullScreenAdShowing = true
         ad.show(activity) { /* reward earned — no in-app currency to grant, watching it through is the whole point */ }
     }
 }

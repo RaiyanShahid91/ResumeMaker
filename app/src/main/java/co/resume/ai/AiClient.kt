@@ -72,6 +72,10 @@ object AiClient {
      *  without every caller having to remember to check/report separately. */
     private suspend fun callGroq(body: JSONObject): String = withContext(Dispatchers.IO) {
         if (AiAccessGate.isDisabled) throw AiDisabledException()
+        AiQuota.spend { send(body) }
+    }
+
+    private fun send(body: JSONObject): String {
 
         val request = Request.Builder()
             .url("https://api.groq.com/openai/v1/chat/completions")
@@ -98,7 +102,7 @@ object AiClient {
             throw Exception("AI error ${response.code}: $msg")
         }
 
-        JSONObject(responseText)
+        return JSONObject(responseText)
             .getJSONArray("choices")
             .getJSONObject(0)
             .getJSONObject("message")

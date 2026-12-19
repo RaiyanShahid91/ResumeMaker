@@ -1,5 +1,7 @@
 package co.resume.ui.screen.dashboard
 
+import co.resume.ui.component.NativeAdCard
+import co.resume.ui.component.rememberNativeAd
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -127,6 +129,8 @@ private fun ResumeListTabContent(
         if (draggingId == null) orderedResumes = resumes
     }
 
+    val nativeAd = rememberNativeAd()
+
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.weight(1f), color = Color.Transparent) {
             if (isLoading) {
@@ -139,7 +143,8 @@ private fun ResumeListTabContent(
                     text = stringResource(R.string.no_resumes_hint)
                 )
             } else {
-                LazyColumn(contentPadding = PaddingValues(20.dp)) {
+                // The extra bottom space lets the ad scroll clear of the floating button.
+                LazyColumn(contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 96.dp)) {
                     itemsIndexed(orderedResumes, key = { _, details -> details.resume.id }) { index, details ->
                         val id = details.resume.id
                         StaggeredEntrance(
@@ -192,6 +197,8 @@ private fun ResumeListTabContent(
                             )
                         }
                     }
+                    // After the last row, so drag-to-reorder never has to step over it.
+                    nativeAd?.let { ad -> item(key = "native_ad") { NativeAdCard(ad) } }
                 }
             }
         }

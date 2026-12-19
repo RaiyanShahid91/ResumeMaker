@@ -1,5 +1,6 @@
 package co.resume.domain.export
 
+import co.resume.utils.InAppReview
 import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Context
@@ -88,7 +89,9 @@ object DownloadsSaver {
                     }
                 }
             }
-            .setNegativeButton(context.getString(R.string.btn_ok), null)
+            // Closing the dialog after a successful save is a good moment to ask for a rating.
+            .setNegativeButton(context.getString(R.string.btn_ok)) { _, _ -> InAppReview.ask(context) }
+            .setOnCancelListener { InAppReview.ask(context) }
             .show()
     }
 }

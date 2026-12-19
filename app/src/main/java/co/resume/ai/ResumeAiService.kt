@@ -19,7 +19,7 @@ object ResumeAiService {
                 Analytics.Event.AI_FAILED,
                 mapOf(Analytics.Param.FEATURE to feature, Analytics.Param.ERROR_MESSAGE to e.message)
             )
-            Analytics.logError("ResumeAiService.$feature", e)
+            if (e !is AiLimitException) Analytics.logError("ResumeAiService.$feature", e)
             throw e
         }
     }

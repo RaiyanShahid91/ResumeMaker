@@ -210,191 +210,194 @@ private fun HomeTabContent(
 
     // No background fill here — the single app-wide gradient (painted once behind the nav
     // host in MainActivity) shows through this whole screen, glass cards included.
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { rootOffset = it.positionInRoot() }
-    ) {
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 16.dp),
-            // Blurs everything BEHIND the AI bar while it rises — the bar itself is drawn as a
-            // separate, unblurred overlay below (see aiIntroAnimating block) so it stays crisp
-            // while the rest of the screen is blurred out from under it.
-            modifier = if (aiIntroAnimating) Modifier.blur(20.dp) else Modifier
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .onGloballyPositioned { rootOffset = it.positionInRoot() }
         ) {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 16.dp),
+                // Blurs everything BEHIND the AI bar while it rises — the bar itself is drawn as a
+                // separate, unblurred overlay below (see aiIntroAnimating block) so it stays crisp
+                // while the rest of the screen is blurred out from under it.
+                modifier = if (aiIntroAnimating) Modifier.blur(20.dp) else Modifier
+            ) {
 
-            // ── Hero header ─────────────────────────────────────────────────
-            item {
-                // Picked once per fresh visit to Home (app launch, or navigating back to this
-                // tab) rather than a fixed "Welcome back!" every time — remember keys off Unit
-                // so it stays stable across recompositions within the same visit.
-                val greetingTitles = stringArrayResource(R.array.home_greeting_titles)
-                val greetingSubtitles = stringArrayResource(R.array.home_greeting_subtitles)
-                val greetingIndex = remember { greetingTitles.indices.random() }
+                // ── Hero header ─────────────────────────────────────────────────
+                item {
+                    // Picked once per fresh visit to Home (app launch, or navigating back to this
+                    // tab) rather than a fixed "Welcome back!" every time — remember keys off Unit
+                    // so it stays stable across recompositions within the same visit.
+                    val greetingTitles = stringArrayResource(R.array.home_greeting_titles)
+                    val greetingSubtitles = stringArrayResource(R.array.home_greeting_subtitles)
+                    val greetingIndex = remember { greetingTitles.indices.random() }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 24.dp)
-                ) {
-                    Text(
-                        greetingTitles[greetingIndex],
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        greetingSubtitles.getOrElse(greetingIndex) { stringResource(R.string.home_subtitle) },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (aiIntroSettled) {
-                        AiAssistantBar(onClick = onOpenAiChat, modifier = Modifier.fillMaxWidth())
-                    } else {
-                        // Reserves the bar's footprint in the scrolling layout (so content below
-                        // doesn't jump once it settles) while the real, unblurred bar rises as an
-                        // overlay positioned at this exact spot — see below.
-                        Spacer(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(68.dp)
-                                .onGloballyPositioned { coords ->
-                                    aiSlotOffset = coords.positionInRoot()
-                                    aiSlotWidthPx = coords.size.width
-                                }
-                        )
-                    }
-                }
-            }
-
-            // ── Quick actions ────────────────────────────────────────────────
-            item { SectionHeader(title = stringResource(R.string.home_quick_actions)) }
-
-            val actionRows = actions.chunked(2)
-            itemsIndexed(actionRows) { rowIndex, row ->
-                StaggeredEntrance(index = rowIndex) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(horizontal = 20.dp, vertical = 24.dp)
                     ) {
-                        row.forEach { action ->
-                            QuickActionTile(
-                                action = action,
-                                isLoading = shimmerGate,
-                                modifier = Modifier.weight(1f)
+                        Text(
+                            greetingTitles[greetingIndex],
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            greetingSubtitles.getOrElse(greetingIndex) { stringResource(R.string.home_subtitle) },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        if (aiIntroSettled) {
+                            AiAssistantBar(onClick = onOpenAiChat, modifier = Modifier.fillMaxWidth())
+                        } else {
+                            // Reserves the bar's footprint in the scrolling layout (so content below
+                            // doesn't jump once it settles) while the real, unblurred bar rises as an
+                            // overlay positioned at this exact spot — see below.
+                            Spacer(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(68.dp)
+                                    .onGloballyPositioned { coords ->
+                                        aiSlotOffset = coords.positionInRoot()
+                                        aiSlotWidthPx = coords.size.width
+                                    }
                             )
                         }
-                        if (row.size == 1) Box(modifier = Modifier.weight(1f))
                     }
                 }
-            }
 
-            // ── Featured templates carousel ──────────────────────────────────
-            if (isLoading || templates.isNotEmpty()) {
-                item {
-                    SectionHeader(
-                        title = stringResource(R.string.home_featured_templates),
-                        actionLabel = stringResource(R.string.home_see_all),
-                        onAction = onBrowseTemplates
-                    )
-                }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (isLoading) {
-                            items(4) { TemplateThumbnailSkeleton() }
-                        } else {
-                            val accents = listOf(primary, secondary, tertiary)
-                            itemsIndexed(
-                                templates.take(8),
-                                key = { _, template -> template.option.id }
-                            ) { index, template ->
-                                TemplateThumbnailCard(
-                                    template = template,
-                                    accent = accents[index % accents.size],
-                                    onClick = onBrowseTemplates,
-                                    onVisible = { onRequestTemplatePreview(template.option) }
+                // ── Quick actions ────────────────────────────────────────────────
+                item { SectionHeader(title = stringResource(R.string.home_quick_actions)) }
+
+                val actionRows = actions.chunked(2)
+                itemsIndexed(actionRows) { rowIndex, row ->
+                    StaggeredEntrance(index = rowIndex) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            row.forEach { action ->
+                                QuickActionTile(
+                                    action = action,
+                                    isLoading = shimmerGate,
+                                    modifier = Modifier.weight(1f)
                                 )
+                            }
+                            if (row.size == 1) Box(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                // ── Featured templates carousel ──────────────────────────────────
+                if (isLoading || templates.isNotEmpty()) {
+                    item {
+                        SectionHeader(
+                            title = stringResource(R.string.home_featured_templates),
+                            actionLabel = stringResource(R.string.home_see_all),
+                            onAction = onBrowseTemplates
+                        )
+                    }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (isLoading) {
+                                items(4) { TemplateThumbnailSkeleton() }
+                            } else {
+                                val accents = listOf(primary, secondary, tertiary)
+                                itemsIndexed(
+                                    templates.take(8),
+                                    key = { _, template -> template.option.id }
+                                ) { index, template ->
+                                    TemplateThumbnailCard(
+                                        template = template,
+                                        accent = accents[index % accents.size],
+                                        onClick = onBrowseTemplates,
+                                        onVisible = { onRequestTemplatePreview(template.option) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── Featured cover letters carousel ──────────────────────────────
+                // Gated by the same shimmerGate as the resume templates carousel above, so both
+                // carousels hold their loading-skeleton for the same minimum duration and transition
+                // to real content the same way — previously this one used only its own (near-instant)
+                // loading flag, so it popped in abruptly instead of animating like the resume one.
+                val coverLetterIsLoading = coverLetterTemplatesLoading || shimmerGate
+                if (coverLetterIsLoading || coverLetterTemplates.isNotEmpty()) {
+                    item {
+                        SectionHeader(
+                            title = stringResource(R.string.home_featured_cover_letters),
+                            actionLabel = stringResource(R.string.home_see_all),
+                            onAction = onBrowseCoverLetterTemplates
+                        )
+                    }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (coverLetterIsLoading) {
+                                items(4) { TemplateThumbnailSkeleton() }
+                            } else {
+                                val accents = listOf(secondary, tertiary, primary)
+                                itemsIndexed(
+                                    coverLetterTemplates,
+                                    key = { _, template -> template.option.id }
+                                ) { index, template ->
+                                    CoverLetterThumbnailCard(
+                                        template = template,
+                                        accent = accents[index % accents.size],
+                                        onClick = { onCreateCoverLetterWithTemplate(template.option.id) }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // ── Featured cover letters carousel ──────────────────────────────
-            // Gated by the same shimmerGate as the resume templates carousel above, so both
-            // carousels hold their loading-skeleton for the same minimum duration and transition
-            // to real content the same way — previously this one used only its own (near-instant)
-            // loading flag, so it popped in abruptly instead of animating like the resume one.
-            val coverLetterIsLoading = coverLetterTemplatesLoading || shimmerGate
-            if (coverLetterIsLoading || coverLetterTemplates.isNotEmpty()) {
-                item {
-                    SectionHeader(
-                        title = stringResource(R.string.home_featured_cover_letters),
-                        actionLabel = stringResource(R.string.home_see_all),
-                        onAction = onBrowseCoverLetterTemplates
-                    )
-                }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (coverLetterIsLoading) {
-                            items(4) { TemplateThumbnailSkeleton() }
-                        } else {
-                            val accents = listOf(secondary, tertiary, primary)
-                            itemsIndexed(
-                                coverLetterTemplates,
-                                key = { _, template -> template.option.id }
-                            ) { index, template ->
-                                CoverLetterThumbnailCard(
-                                    template = template,
-                                    accent = accents[index % accents.size],
-                                    onClick = { onCreateCoverLetterWithTemplate(template.option.id) }
-                                )
-                            }
-                        }
-                    }
-                }
+            // Blocks all taps while the AI assistant's one-time intro animation plays, so nothing
+            // underneath the blurred content can be accidentally triggered mid-entrance.
+            if (aiIntroAnimating) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) {}
+                )
             }
 
-            // ── Banner ad ────────────────────────────────────────────────────
-            item { BannerAdView(modifier = Modifier.padding(top = 8.dp)) }
+            if (!aiIntroSettled && aiSlotWidthPx > 0) {
+                AiAssistantIntroOverlay(
+                    onClick = onOpenAiChat,
+                    anchorXPx = aiSlotOffset.x - rootOffset.x,
+                    anchorYPx = aiSlotOffset.y - rootOffset.y,
+                    widthPx = aiSlotWidthPx,
+                    onAnimatingChanged = { aiIntroAnimating = it },
+                    onFinished = {
+                        markAiIntroPlayed(context)
+                        aiIntroSettled = true
+                    }
+                )
+            }
         }
 
-        // Blocks all taps while the AI assistant's one-time intro animation plays, so nothing
-        // underneath the blurred content can be accidentally triggered mid-entrance.
-        if (aiIntroAnimating) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) {}
-            )
-        }
-
-        if (!aiIntroSettled && aiSlotWidthPx > 0) {
-            AiAssistantIntroOverlay(
-                onClick = onOpenAiChat,
-                anchorXPx = aiSlotOffset.x - rootOffset.x,
-                anchorYPx = aiSlotOffset.y - rootOffset.y,
-                widthPx = aiSlotWidthPx,
-                onAnimatingChanged = { aiIntroAnimating = it },
-                onFinished = {
-                    markAiIntroPlayed(context)
-                    aiIntroSettled = true
-                }
-            )
-        }
+        // Pinned below the list, not scrolled with it, so it never passes under the floating button.
+        BannerAdView()
     }
 }
 

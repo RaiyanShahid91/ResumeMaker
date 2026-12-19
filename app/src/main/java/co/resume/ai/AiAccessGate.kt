@@ -15,7 +15,7 @@ object AiAccessGate {
 /** Thrown by [AiClient] when [AiAccessGate.isDisabled] is true, instead of attempting the
  *  network call at all. UI catch blocks should prefer this exception's message over their usual
  *  generic "AI failed" text, since this one is meant to be shown verbatim. */
-class AiDisabledException(message: String = AiAccessGate.DISABLED_MESSAGE) : Exception(message)
+open class AiDisabledException(message: String = AiAccessGate.DISABLED_MESSAGE) : Exception(message)
 
 /** Picks what a UI catch block should show: [AiDisabledException]'s specific message when
  *  that's what happened, otherwise the caller's usual generic fallback text (a real network/API

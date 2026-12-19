@@ -7,6 +7,7 @@ import android.os.Looper
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import co.resume.analytics.Analytics
+import co.resume.data.local.entity.ResumeWithDetails
 import co.resume.domain.engine.ResumeLayout
 import co.resumeai.R
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -24,6 +25,8 @@ import javax.inject.Singleton
  * the tail of each method that touches Toast/AlertDialog/startActivity hops back to the main
  * thread itself, so callers don't need to manage that split.
  */
+private const val DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 @Singleton
 class ResumeDocumentExporter @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -52,6 +55,18 @@ class ResumeDocumentExporter @Inject constructor(
         } catch (e: Exception) {
             Analytics.logError("ResumeDocumentExporter.exportAsPdf", e)
             runOnMain { Toast.makeText(context, context.getString(R.string.preview_msg_pdf_failed, e.message), Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    fun exportAsDocx(resume: ResumeWithDetails, fileTitle: String, uiContext: Context) {
+        try {
+            val file = File(context.cacheDir, safeFileName(fileTitle, "docx"))
+            file.outputStream().use { DocxExporter.write(resume, it) }
+            Analytics.logEvent(Analytics.Event.DOCUMENT_EXPORTED, mapOf(Analytics.Param.FORMAT to "docx", "doc_type" to "resume"))
+            runOnMain { DownloadsSaver.saveToDownloads(uiContext, file, file.name, DOCX_MIME_TYPE) }
+        } catch (e: Exception) {
+            Analytics.logError("ResumeDocumentExporter.exportAsDocx", e)
+            runOnMain { Toast.makeText(context, context.getString(R.string.preview_msg_export_failed, e.message), Toast.LENGTH_LONG).show() }
         }
     }
 

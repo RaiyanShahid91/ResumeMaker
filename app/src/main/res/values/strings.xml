@@ -635,6 +635,7 @@
     <string name="preview_export_title">Export Resume</string>
     <string name="preview_export_subtitle">Choose a format to export your resume:</string>
     <string name="preview_pdf_title">PDF</string>
+    <string name="preview_word_title">Word (DOCX)</string>
     <string name="preview_pdf_subtitle">Best for printing &amp; sharing</string>
     <string name="preview_msg_pdf_failed">PDF export failed: %1$s</string>
     <string name="preview_msg_export_failed">Export failed: %1$s</string>
@@ -1013,4 +1014,13 @@
     <string name="update_checking">Checking…</string>
     <string name="update_up_to_date">You\'re on the latest version</string>
     <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="ai_quota_title">Watch an ad to keep using AI?</string>
+    <string name="ai_quota_body">You\'ve used your %1$d free AI generations for today. Watch a short ad to get one more.</string>
+    <string name="ai_quota_declined">Watch the ad to use AI again today.</string>
+    <string name="translate_title">Translate resume</string>
+    <string name="translate_working">Translating…</string>
+    <string name="translate_cancel">Cancel</string>
+    <string name="translate_saved">Saved as a new translated copy.</string>
+    <string name="translate_failed">Translation failed. Please try again.</string>
+    <string name="native_ad_badge">Ad</string>
 </resources>

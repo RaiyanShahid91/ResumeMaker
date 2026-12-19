@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import co.resumeai.R
+import co.resume.ui.component.BannerHeight
 import co.resume.ui.component.DraggableFabGroup
 import co.resume.ui.component.DraggableFabItem
 import co.resume.ui.component.ExpandableFabMenu
@@ -203,7 +204,10 @@ fun DashboardScreen(
 
             when (DashboardTab.entries[selectedTab]) {
                 DashboardTab.Home -> {
-                    Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomEnd) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(bottom = BannerHeight).padding(16.dp),
+                        contentAlignment = Alignment.BottomEnd
+                    ) {
                         ExpandableFabMenu(
                             expanded = homeFabExpanded,
                             onToggle = { homeFabExpanded = !homeFabExpanded },
@@ -245,7 +249,7 @@ fun DashboardScreen(
                             Icon(Icons.Filled.Add, contentDescription = scanLabel)
                         }
                     }
-                    DraggableFabGroup(items = listOf(fab))
+                    DraggableFabGroup(items = listOf(fab), modifier = Modifier.padding(bottom = BannerHeight))
                 }
                 DashboardTab.Settings -> Unit
             }

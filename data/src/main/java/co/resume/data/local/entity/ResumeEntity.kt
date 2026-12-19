@@ -33,6 +33,8 @@ data class ResumeEntity(
     val fontSizeScale: Float? = null,
     /** Optional URL (portfolio/LinkedIn/…) shown on the exported resume as a small QR code; blank = none. */
     val qrLink: String = "",
+    /** Language of the resume's text, used for its section headings. */
+    val language: String = "en",
     val sectionOrder: String = DEFAULT_SECTION_ORDER,
     val hiddenSections: String = "",
     /** User-defined position in "My Resumes" (drag-to-reorder) — lower sorts first. All existing
